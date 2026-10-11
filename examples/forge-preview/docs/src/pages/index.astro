@@ -1,0 +1,30 @@
+---
+import { getFernRoutePlan } from 'astro-fern/server';
+
+/**
+ * Forge's mounted route plan supplies links to generated endpoint pages.
+ */
+const plan = await getFernRoutePlan();
+---
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width" /><title>Template API — Forge preview</title></head>
+  <body>
+    <main>
+      <h1>Template API</h1>
+      <p>This reference comes from the template's generated OpenAPI contract.</p>
+      <p>Forge generates the endpoint data, schemas, examples, Markdown, and indexes. This small Astro application renders the HTML.</p>
+      <h2>Endpoints</h2>
+      <ul>{plan.catalog.products.flatMap((product) => product.snapshots.flatMap((snapshot) => snapshot.pages)).map((page) => <li><a href={page.pathname}>{page.title}</a> <code>{page.operationId}</code></li>)}</ul>
+      <p><a href="/llms.txt">Generated agent index</a></p>
+      <h2>Other outputs</h2>
+      <p>The SDK and runnable CLI live in <code>generated/forge/sdk</code> and <code>generated/forge/cli</code> in this worktree.</p>
+      <p>The CLI is a custom Forge transformer for this preview, not the Cloudflare cf CLI. No package has been published and no cloud resource has been deployed.</p>
+    </main>
+  </body>
+</html>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; color: #202020; background: #fafafa; margin: 0; }
+  main { max-width: 850px; margin: 48px auto; padding: 0 24px; } a { color: #1259a7; }
+  h1 { font-size: 36px; } li { margin: 12px 0; } code { font-size: 14px; }
+</style>

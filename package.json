@@ -12,14 +12,18 @@
     "format": "vp fmt --check",
     "fix": "vp fmt && vp lint --fix",
     "typecheck": "tsc --noEmit",
-    "check": "bun run format && bun run lint && bun run typecheck",
+    "check": "bun run format && bun run lint && bun run typecheck && bun run forge:check",
     "test": "bun test apps infra",
     "test:integration": "bun test test/integration.test.ts",
     "infra:plan": "bun run build && bun run alchemy plan --stage dev",
     "infra:deploy": "bun run build && bun run alchemy deploy --stage dev",
     "dev:web": "vp dev",
     "api:export": "bun apps/api/scripts/export-openapi.ts",
-    "alchemy": "bun --tsconfig-override ./tsconfig.json ./node_modules/alchemy/bin/alchemy.js"
+    "alchemy": "bun --tsconfig-override ./tsconfig.json ./node_modules/alchemy/bin/alchemy.js",
+    "forge:generate": "bash examples/forge-preview/generate.sh",
+    "forge:docs": "cd generated/forge/docs && ../../forge-upstream/packages/docs-site/node_modules/.bin/astro dev --host 127.0.0.1 --port 4327",
+    "forge:check": "cd examples/forge-preview && vp lint",
+    "forge:verify": "bun test examples/forge-preview/verify.test.mjs"
   },
   "dependencies": {
     "alchemy": "2.0.0-beta.81",

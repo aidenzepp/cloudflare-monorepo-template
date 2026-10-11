@@ -25,7 +25,9 @@ export default defineConfig({
   },
   lint: {
     extends: [core, antiSlop],
-    ignorePatterns: ["dist/**", ".agents/**"],
+    // This standalone preview executes against its pinned upstream runtime.
+    // Check it separately with forge:check; it is outside the application TS project.
+    ignorePatterns: ["dist/**", ".agents/**", "examples/forge-preview/**"],
     jsPlugins: ["./tools/lint-plugin.mjs", "@stylistic/eslint-plugin"],
     // Keep application and infrastructure imports stable when files move.
     // Node-loaded lint plugins retain relative .mjs imports because Node does not use TS paths.

@@ -1,0 +1,44 @@
+---
+import { getFernPageForPath } from 'astro-fern/server';
+
+/**
+ * Resolves the generated endpoint artifact for this documentation URL.
+ */
+const resolved = await getFernPageForPath(Astro.url.pathname, {
+  fetcher: Astro.locals.fernArtifactFetcher,
+  request: Astro.request,
+});
+
+if (!resolved) {
+  return new Response('Not found', { status: 404 });
+}
+
+/**
+ * The normalized operation, schemas, and invocation examples supplied by Forge.
+ */
+const { page } = resolved;
+---
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width" /><title>{page.operation.title} — Template API</title></head>
+  <body>
+    <main>
+      <a href="/">← Template API</a>
+      <h1>{page.operation.title}</h1>
+      <p><code>{page.operation.httpMethod} {page.operation.path}</code></p>
+      <div set:html={page.operation.description.html} />
+      <p>Operation: <code>{page.operation.operationId}</code></p>
+      <h2>Calling examples</h2>
+      {page.targets.map((target) => <section><h3>{target.label}</h3><pre><code>{target.code ?? 'Example unavailable'}</code></pre></section>)}
+      <h2>Responses</h2>
+      {page.operation.responses.map((response) => <section><h3>{response.status}</h3><pre>{JSON.stringify(response, null, 2)}</pre></section>)}
+      {page.agentLinks.markdown && <p><a href={page.agentLinks.markdown.href}>Markdown for agents</a></p>}
+    </main>
+  </body>
+</html>
+<style is:global>
+  body { font: 16px/1.6 system-ui, sans-serif; color: #202020; background: #fafafa; margin: 0; }
+  main { max-width: 850px; margin: 48px auto; padding: 0 24px; }
+  a { color: #1259a7; } h1 { font-size: 32px; } h2 { margin-top: 36px; }
+  pre { background: #eee; padding: 18px; overflow: auto; border-radius: 8px; font-size: 14px; }
+</style>
