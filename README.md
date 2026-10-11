@@ -53,3 +53,22 @@ Statement spacing inserts blank lines between top-level declarations and calls, 
 API features live under `apps/api/src/features/<feature>/`, with contracts in `api.ts` and handlers in `handlers.ts`. `src/app/` owns application assembly: `api.ts` composes contracts, `http.ts` provides handlers and documentation, and `worker.ts` wires the runtime. Whole-app Worker tests live under `apps/api/tests/`; focused tests stay beside their implementation. Add `src/platform/` for concrete runtime integrations when needed. `GET /api/healthz` is the reference liveness endpoint. Unmatched requests use Effect’s built-in `HttpServerError.RouteNotFound` (empty HTTP 404); expected feature failures should be declared in endpoint error schemas. The HTTP API modules in the pinned Effect version are marked unstable upstream.
 
 Production follows [Alchemy’s Effect HTTP API guide](https://alchemy.run/cloudflare/apis/effect-http-api/): `Cloudflare.Worker` construction returns an HTTP effect from `HttpRouter.toHttpEffect`. The guide’s platform stub includes the additional compression fields required by the pinned Effect version. `bun run build` builds frontend assets; Alchemy builds the Worker during dev/deploy. `bun run dev:web` runs frontend-only Vite development. There is no separate Wrangler configuration or Cloudflare Vite plugin.
+
+## Local development
+
+Root `package.json` scripts (run with `bun run <script>`):
+
+- `dev`: `bun run alchemy dev`
+- `build`: `vp build`
+- `lint`: `vp lint --type-aware`
+- `format`: `vp fmt --check`
+- `fix`: `vp fmt && vp lint --fix`
+- `typecheck`: `tsc --noEmit`
+- `check`: `bun run format && bun run lint && bun run typecheck`
+- `test`: `bun test apps infra`
+- `test:integration`: `bun test test/integration.test.ts`
+- `infra:plan`: `bun run build && bun run alchemy plan --stage dev`
+- `infra:deploy`: `bun run build && bun run alchemy deploy --stage dev`
+- `dev:web`: `vp dev`
+- `api:export`: `bun apps/api/scripts/export-openapi.ts`
+- `alchemy`: `bun --tsconfig-override ./tsconfig.json ./node_modules/alchemy/bin/alchemy.js`
