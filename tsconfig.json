@@ -12,6 +12,7 @@
     "paths": {
       "@stack": ["./alchemy.run.ts"],
       "@api/*": ["./apps/api/src/*"],
+      "@auth/*": ["./apps/auth/src/*"],
       "@infra/*": ["./infra/*"],
       "@test/*": ["./test/*"]
     }
