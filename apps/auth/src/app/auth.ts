@@ -37,10 +37,14 @@ export const makeAuthOptions = (config: AuthRuntimeConfig) => {
 
 /**
  * Creates the native authority once during Worker construction.
+ * Stage is a deployment service carried through a named scalar binding.
+ * Output's default binding key includes the Effect's printed source, which
+ * changes in the runtime bundle; an explicit name preserves the lookup key.
+ *
+ * @see https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.81/alchemy/src/Output.ts
  */
 const makeAuth = Effect.gen(function* makeAuth() {
-  // Stage is a deployment service; Output binds its resolved value into the Worker.
-  const stageValue = yield* Output.fromEffect(Stage);
+  const stageValue = yield* Output.named(Output.fromEffect(Stage), "AuthStage");
   const stage = yield* stageValue;
   const config = yield* authRuntimeConfig(stage);
 
