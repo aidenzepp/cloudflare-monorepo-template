@@ -13,6 +13,12 @@ Start with [Part 2: Add a Worker](https://alchemy.run/cloudflare/tutorial/part-2
 
 Our API uses [Alchemy's Effect HTTP API guide](https://alchemy.run/cloudflare/apis/effect-http-api/) for schemas, endpoint groups, handler layers, and router construction. Consult that guide when adapting Part 2's direct fetch examples to typed endpoints.
 
+## Shared authentication
+
+[Our auth guide](../../auth.md) maps the separate authority Worker, private D1, shared SDK, and opt-in Effect middleware to the installed native integrations. Start with Alchemy’s [Better Auth tutorial](https://alchemy.run/better-auth/tutorial/part-1/), [mounting the handler](https://alchemy.run/better-auth/tutorial/part-2/), [browser client](https://alchemy.run/better-auth/tutorial/part-3/), [Cloudflare D1 layer](https://alchemy.run/better-auth/databases/cloudflare-d1/), [migration guide](https://alchemy.run/better-auth/guides/migrations/), and [HTTP API middleware](https://alchemy.run/better-auth/guides/http-api-middleware/).
+
+Auth uses native automatic D1 migrations and Kysely, without Drizzle. The tutorial’s in-process session service lives only inside the auth Worker; consumer Workers use a service binding and a small remote Effect session boundary. Inspect the documented beta.81 scalar-output and fetch-binding constraints before simplifying that assembly. Native migrations do not replace deliberate data transformations or backup/recovery planning.
+
 ## Other references
 
 | Topic                                           | Guide                                                     |

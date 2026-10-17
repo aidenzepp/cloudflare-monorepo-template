@@ -4,7 +4,7 @@ This guide is the starting point for humans and agents working in the template. 
 
 ## What you are looking at
 
-This is a Bun monorepo centered on an Effect HTTP API hosted in an Alchemy Cloudflare Worker, with a replaceable frontend scaffold in `apps/web`. The root application stack provisions that Worker and optional GitHub preview comments. Database, authentication, and application storage are deliberate future choices; none is installed as an application feature. Preserve the versions pinned in [package.json](../package.json) and the lockfile.
+This is a Bun monorepo centered on an Effect HTTP API hosted in an Alchemy Cloudflare Worker, with a replaceable frontend scaffold in `apps/web`. The root application stack provisions the API Worker, a separate Better Auth Worker with its private D1 database, and optional GitHub preview comments. [Shared authentication](auth.md) follows Alchemy’s native D1 migration path; no provider or sign-in UI is selected and existing API endpoints remain public. Application databases and storage remain future choices. Preserve the versions pinned in [package.json](../package.json) and the lockfile.
 
 The diagram below describes the current runtime wiring, including placeholder frontend assets; it does not prescribe the future frontend hosting or rendering model.
 
@@ -12,13 +12,16 @@ Alchemy owns infrastructure provisioning, resource state, bindings, and the Work
 
 ```mermaid
 flowchart LR
-  Stack["alchemy.run.ts<br/>application provisioning"] --> Worker["app/worker.ts<br/>runtime and assets"]
+  Stack["alchemy.run.ts<br/>application provisioning"] --> Auth["apps/auth<br/>Auth Worker"]
+  Auth --> AuthDb[("Private auth D1")]
+  Stack --> Worker["app/worker.ts<br/>runtime and assets"]
   Request["Incoming request"] --> Worker
   Worker -->|API and discovery| HTTP["app/http.ts<br/>router layers"]
   Worker -->|Frontend| Assets["dist/<br/>built apps/web assets"]
   HTTP --> Handlers["features/*/handlers.ts<br/>request work"]
   Api["app/api.ts<br/>composed feature contracts"] --> HTTP
   Api --> OpenAPI["OpenAPI and Scalar"]
+  Worker -->|Opt-in session validation| Auth
 ```
 
 Worker construction assembles services and handlers; request work runs inside the HTTP effect. This follows [Alchemy's Effect HTTP API guide](https://alchemy.run/cloudflare/apis/effect-http-api/). The current platform stub is a documented pinned-version adaptation in `app/worker.ts`; inspect its contract before changing filesystem or response behavior.
@@ -33,6 +36,7 @@ Paths below are relative to the repository root.
 
 | Question                                                               | Owning source                                                                                                                                                             |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where are the auth boundary, consumer exports, and migrations documented? | [shared authentication](auth.md) |
 | What resources does the application deploy?                            | [alchemy.run.ts](../alchemy.run.ts)                                                                                                                                       |
 | How is the Worker constructed, and how are assets and telemetry wired? | [apps/api/src/app/worker.ts](../apps/api/src/app/worker.ts)                                                                                                               |
 | Which API contracts are exposed?                                       | [apps/api/src/app/api.ts](../apps/api/src/app/api.ts) and each feature's `api.ts`                                                                                         |
@@ -47,7 +51,7 @@ Paths below are relative to the repository root.
 | Where are local and cloud tests?                                       | [apps/api/tests/worker.test.ts](../apps/api/tests/worker.test.ts), focused colocated tests, and [test/integration.test.ts](../test/integration.test.ts)                   |
 | Where are CI decisions and custom lint rules?                          | [.github/workflows/deploy.yml](../.github/workflows/deploy.yml), [tools/ci/deployment-stage.ts](../tools/ci/deployment-stage.ts), and [vite.config.ts](../vite.config.ts) |
 
-TypeScript uses `@api/*`, `@infra/*`, `@test/*`, and `@stack` aliases, including sibling imports. Use `bun run alchemy` for Alchemy commands so its launcher resolves the project's aliases. See [configuration and imports](alchemy/configuration.md).
+TypeScript uses `@api/*`, `@auth/*`, `@auth-client/*`, `@infra/*`, `@test/*`, and `@stack` aliases, including sibling imports. Use `bun run alchemy` for Alchemy commands so its launcher resolves the project's aliases. See [configuration and imports](alchemy/configuration.md).
 
 ## First local pass
 
@@ -57,7 +61,7 @@ Use the pinned Bun version declared by `packageManager` in `package.json`. From 
 bun install --frozen-lockfile
 bun run check
 bun run build
-bun test apps infra
+bun test apps infra packages
 ```
 
 These checks do not deploy cloud resources. `check` runs formatting, lint, and TypeScript; `build` builds frontend assets; local tests start the actual Worker in workerd with isolated local state and automatic cleanup. Build before Worker tests so assets are current. Focused boundary tests cover validation and configuration without deploying infrastructure.
