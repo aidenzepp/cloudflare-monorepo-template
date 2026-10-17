@@ -103,7 +103,7 @@ test(
 
     const signUp = yield* HttpClient.execute(
       HttpClientRequest.post(`${output.url}/api/auth/sign-up/email`).pipe(
-        HttpClientRequest.setHeader("origin", "http://localhost:3000"),
+        HttpClientRequest.setHeader("origin", new URL(`${output.url}`).origin),
         HttpClientRequest.bodyJsonUnsafe({
           email: "no-provider@example.com",
           name: "No provider",

@@ -19,7 +19,7 @@ const Seed = Alchemy.Action(
 
     return Effect.fn("auth.test.seedSessions")(function* seed(input: {
       authUrl: string | undefined;
-      secret: Redacted.Redacted<string>;
+      secret: Redacted.Redacted;
     }) {
       const now = yield* Clock.currentTimeMillis;
       for (const id of ["alice", "bob", "expired", "revoked", "renew", "renew-error", "signout"]) {
