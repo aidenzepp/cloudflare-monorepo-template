@@ -6,7 +6,8 @@ import * as Etag from "effect/http/Etag";
 import * as HttpPlatform from "effect/http/HttpPlatform";
 import * as HttpRouter from "effect/http/HttpRouter";
 import { makeHttpLayer } from "@api/app/http";
-import { makeApiAuthenticationLayer } from "@api/platform/auth";
+import { AuthWorker } from "@auth/app/worker-resource";
+import { authenticationForWorker } from "@auth-client/cloudflare";
 import { DocumentationPaths } from "@api/app/documentation";
 
 /**
@@ -38,10 +39,14 @@ export const HttpPlatformStub = Layer.succeed(HttpPlatform.HttpPlatform, {
  * enables Worker logs by default; the telemetry layer enables traces and requires
  * a compatibility date at or after 2026-07-28.
  *
+ * The class form carries typed Worker identifier dependencies in construction;
+ * stack composition supplies the authority implementation Layer.
+ *
+ * @see https://alchemy.run/infrastructure-as-effects/runtime/#three-ways-to-declare-a-runtime
  * @see https://alchemy.run/cloudflare/observability/workers-tracing/
  * @see https://alchemy.run/cloudflare/apis/effect-http-api/#3-build-the-worker
  */
-export default Cloudflare.Worker(
+export default class ApiWorker extends Cloudflare.Worker<ApiWorker>()(
   "Api",
   {
     assets: { directory: "./dist", runWorkerFirst: ["/api/*", DocumentationPaths.llms] },
@@ -50,7 +55,7 @@ export default Cloudflare.Worker(
     main: import.meta.url,
   },
   Effect.gen(function* constructApiWorker() {
-    const authentication = yield* makeApiAuthenticationLayer;
+    const authentication = yield* authenticationForWorker(AuthWorker);
 
     return {
       fetch: Effect.flatten(
@@ -62,4 +67,4 @@ export default Cloudflare.Worker(
       ),
     };
   }).pipe(Effect.provide(Cloudflare.Telemetry())),
-);
+) {}

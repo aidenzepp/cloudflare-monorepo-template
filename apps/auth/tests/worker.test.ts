@@ -6,7 +6,8 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import AuthWorker from "@auth/app/worker";
+import AuthWorkerLive from "@auth/app/worker";
+import { AuthWorker } from "@auth/app/worker-resource";
 import { AuthDb } from "@auth/platform/database";
 import { testMode } from "@test/config";
 
@@ -56,7 +57,7 @@ const TestStack = Alchemy.Stack(
     const schema = yield* InspectSchema("SchemaBeforeRequests", { workerUrl: worker.url });
 
     return { schema, url: worker.url };
-  }),
+  }).pipe(Effect.provide(AuthWorkerLive)),
 );
 
 /**

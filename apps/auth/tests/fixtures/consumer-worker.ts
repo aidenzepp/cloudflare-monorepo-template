@@ -6,8 +6,8 @@ import * as Schema from "effect/Schema";
 import * as Predicate from "effect/Predicate";
 import { HttpRouter, HttpServer, HttpServerRequest } from "effect/http";
 import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
-import { makeApiAuthenticationLayer } from "@api/platform/auth";
-import { remoteSessionsFromFetcher } from "@auth-client/cloudflare";
+import { AuthWorker } from "@auth/app/worker-resource";
+import { authenticationForWorker, remoteSessionsFromFetcher } from "@auth-client/cloudflare";
 
 import { Principal } from "@auth-client/contracts";
 import { Authentication, authenticationLayer } from "@auth-client/effect/middleware";
@@ -63,14 +63,14 @@ const Fetcher = Schema.declare<Parameters<typeof Cloudflare.fromCloudflareFetche
 /**
  * Deploys the production binding assembly against the production auth Worker.
  */
-export default Cloudflare.Worker(
+export default class SessionConsumer extends Cloudflare.Worker<SessionConsumer>()(
   "SessionConsumer",
   {
     compatibility: { date: "2026-09-25", flags: ["nodejs_compat"] },
     main: import.meta.url,
   },
   Effect.gen(function* constructConsumer() {
-    const authentication = yield* makeApiAuthenticationLayer;
+    const authentication = yield* authenticationForWorker(AuthWorker);
     const handlers = HttpApiBuilder.group(api, "private", (group) =>
       group
         .handle("identity", () => CurrentUser)
@@ -152,4 +152,4 @@ export default Cloudflare.Worker(
       }),
     };
   }).pipe(Effect.provide(Cloudflare.Workers.FetchBinding)),
-);
+) {}

@@ -1,3 +1,4 @@
+import AuthWorkerLive from "@auth/app/worker";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import { Stage } from "alchemy/Stage";
@@ -25,5 +26,5 @@ export default Alchemy.Stack(
     const worker = yield* ApiWorker;
 
     return { url: worker.url };
-  }),
+  }).pipe(Effect.provide(AuthWorkerLive)),
 );

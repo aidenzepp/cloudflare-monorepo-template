@@ -4,6 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import { AuthWorker } from "@auth/app/worker-resource";
 import { Auth } from "@auth/app/auth";
 import { AuthDb } from "@auth/platform/database";
 
@@ -14,11 +15,11 @@ import { AuthDb } from "@auth/platform/database";
  * Worker.URL supplies AUTH_ORIGIN from the deployed or local native URL; the
  * configuration fallback is used only while assembling the migration schema.
  *
+ * @see https://alchemy.run/infrastructure-as-effects/runtime/#three-ways-to-declare-a-runtime
  * @see https://alchemy.run/better-auth/tutorial/part-2/
  * @see https://alchemy.run/better-auth/guides/migrations/
  */
-export default Cloudflare.Worker(
-  "Auth",
+export default AuthWorker.make(
   {
     compatibility: { date: "2026-09-25", flags: ["nodejs_compat"] },
     env: { AUTH_ORIGIN: Cloudflare.Worker.URL },

@@ -5,7 +5,8 @@ import * as Effect from "effect/Effect";
 import * as GitHub from "alchemy/GitHub";
 import * as Layer from "effect/Layer";
 import * as Output from "alchemy/Output";
-import AuthWorker from "@auth/app/worker";
+import AuthWorkerLive from "@auth/app/worker";
+import { AuthWorker } from "@auth/app/worker-resource";
 import ApiWorker from "@api/app/worker";
 import { PreviewPullRequest } from "@infra/config/stages";
 import { Project } from "@infra/config/project";
@@ -41,5 +42,5 @@ export default Alchemy.Stack(
     }
 
     return { authUrl: auth.url, url: worker.url };
-  }),
+  }).pipe(Effect.provide(AuthWorkerLive)),
 );

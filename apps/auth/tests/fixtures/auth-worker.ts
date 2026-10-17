@@ -4,7 +4,8 @@ import * as Random from "alchemy/Random";
 import * as Effect from "effect/Effect";
 import * as Clock from "effect/Clock";
 import * as Redacted from "effect/Redacted";
-import AuthWorker from "@auth/app/worker";
+import AuthWorkerLive from "@auth/app/worker";
+import { AuthWorker } from "@auth/app/worker-resource";
 import { AuthDb } from "@auth/platform/database";
 import ConsumerWorker from "@auth/../tests/fixtures/consumer-worker";
 import { sessionCookie } from "@auth/../tests/fixtures/session-data";
@@ -82,5 +83,5 @@ export const sessionStack = Alchemy.Stack(
     const cookies = yield* Seed("Seed", { authUrl: auth.url, secret: secret.text });
 
     return { authUrl: auth.url, consumerUrl: consumer.url, cookies };
-  }),
+  }).pipe(Effect.provide(AuthWorkerLive)),
 );

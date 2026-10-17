@@ -1,4 +1,7 @@
+import AuthWorkerLive from "@auth/app/worker";
 import { expect } from "bun:test";
+import { readFile } from "node:fs/promises";
+import { assertBindingIsolation } from "@auth-client/../tests/binding-isolation.test";
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Test from "alchemy/Test/Bun";
@@ -40,7 +43,7 @@ const TestStack = Alchemy.Stack(
     const worker = yield* ApiWorker;
 
     return { url: worker.url };
-  }),
+  }).pipe(Effect.provide(AuthWorkerLive)),
 );
 
 /**
@@ -53,6 +56,22 @@ const TestStack = Alchemy.Stack(
 const stack = beforeAll(
   Effect.gen(function* prepareWorker() {
     const outputs = yield* deploy(TestStack);
+    const consumerMetadata = yield* Effect.promise(() =>
+      readFile(
+        ".alchemy/state/cloudflare-monorepo-template-api-tests/test-local/Api.json",
+        "utf-8",
+      ),
+    );
+    const authMetadata = yield* Effect.promise(() =>
+      readFile(
+        ".alchemy/state/cloudflare-monorepo-template-api-tests/test-local/Auth.json",
+        "utf-8",
+      ),
+    );
+    const bundleMap = yield* Effect.promise(() =>
+      readFile(".alchemy/bundles/Api/worker.js.map", "utf-8"),
+    );
+    assertBindingIsolation(consumerMetadata, authMetadata, bundleMap);
     yield* Test.getWhenReady(`${outputs.url}/api/healthz`);
 
     return outputs;

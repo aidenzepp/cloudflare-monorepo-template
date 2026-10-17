@@ -14,15 +14,16 @@ flowchart LR
 
 ## Ownership and versions
 
-| Surface                                       | Owning source                                                               |
-| --------------------------------------------- | --------------------------------------------------------------------------- |
-| Better Auth options and native Effect service | [apps/auth/src/app/auth.ts](../apps/auth/src/app/auth.ts)                   |
-| Native handler, self URL, and D1 layer        | [apps/auth/src/app/worker.ts](../apps/auth/src/app/worker.ts)               |
-| Private D1 resource                           | [apps/auth/src/platform/database.ts](../apps/auth/src/platform/database.ts) |
-| Validated origins                             | [apps/auth/src/platform/config.ts](../apps/auth/src/platform/config.ts)     |
-| Stage cookie policy                           | [infra/config/auth.ts](../infra/config/auth.ts)                             |
-| API service-binding assembly                  | [apps/api/src/platform/auth.ts](../apps/api/src/platform/auth.ts)           |
-| Public package exports                        | [packages/auth/package.json](../packages/auth/package.json)                 |
+| Surface                                       | Owning source                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------------- |
+| Better Auth options and native Effect service | [apps/auth/src/app/auth.ts](../apps/auth/src/app/auth.ts)                       |
+| Native handler, self URL, and D1 layer        | [apps/auth/src/app/worker.ts](../apps/auth/src/app/worker.ts)                   |
+| Private D1 resource                           | [apps/auth/src/platform/database.ts](../apps/auth/src/platform/database.ts)     |
+| Validated origins                             | [apps/auth/src/platform/config.ts](../apps/auth/src/platform/config.ts)         |
+| Stage cookie policy                           | [infra/config/auth.ts](../infra/config/auth.ts)                                 |
+| Shared service-binding assembly               | [packages/auth/src/cloudflare.ts](../packages/auth/src/cloudflare.ts)           |
+| Lightweight authority identifier              | [apps/auth/src/app/worker-resource.ts](../apps/auth/src/app/worker-resource.ts) |
+| Public package exports                        | [packages/auth/package.json](../packages/auth/package.json)                     |
 
 The pinned runtime dependencies are `alchemy` and `@alchemy.run/better-auth` **2.0.0-beta.81**, `better-auth` **1.7.5**, `effect` **4.0.1**, and `kysely` **0.29.4**. Kysely supports the native persistence/migration integration; there is no Drizzle schema or migration pipeline for auth. The workspace SDK package is `@template/auth`, and the authority app is `@template/auth-worker`.
 
@@ -45,21 +46,54 @@ The [migration witness](../apps/auth/tests/migrations.test.ts) exercises a stabl
 
 ## Consumer APIs
 
-| Import                           | Exports and use                                                                                                                      |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `@template/auth/client`          | `createAuthClient({ baseURL })`: framework-neutral stock Better Auth SDK with credentials included                                   |
-| `@template/auth/contracts`       | `Principal`, `AuthenticatedSession`, `Session`, and their public schema types                                                        |
-| `@template/auth/effect`          | `RemoteSessions`, `remoteSessionsLayer`, `Authentication`, `authenticationLayer`, `CurrentUser`, typed failures, and `SessionLookup` |
-| `@template/auth/effect/sessions` | Session-service exports without importing HTTP API middleware                                                                        |
-| `@template/auth/cloudflare`      | `remoteSessionsFromFetcher(fetcher, { baseURL })`, using Alchemy’s native Effect HTTP bridge                                         |
+| Import                           | Exports and use                                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@template/auth/client`          | `createAuthClient({ baseURL })`: framework-neutral stock Better Auth SDK with credentials included                                                     |
+| `@template/auth/contracts`       | `Principal`, `AuthenticatedSession`, `Session`, and their public schema types                                                                          |
+| `@template/auth/effect`          | `RemoteSessions`, `remoteSessionsLayer`, `Authentication`, `authenticationLayer`, `CurrentUser`, typed failures, and `SessionLookup`                   |
+| `@template/auth/effect/sessions` | Session-service exports without importing HTTP API middleware                                                                                          |
+| `@template/auth/cloudflare`      | `authenticationForWorker(AuthWorker)` for native consumer assembly; `remoteSessionsFromFetcher(fetcher, { baseURL })` for an existing fetch capability |
 
 Use `@auth-client/*` source aliases inside this checkout; package consumers use the export paths above. Browser imports must stay under `/client` or `/contracts`; never import authority implementation, D1 resources, or server transport into a browser bundle. The SDK exposes normal Better Auth methods, but enabled server providers determine which sign-in methods work. This wrapper does not yet configure client plugins or custom-field inference; add matching public client configuration when a server plugin needs it. See [Alchemy’s client tutorial](https://alchemy.run/better-auth/tutorial/part-3/).
 
 For a plain Effect HTTP transport, provide `HttpClient.HttpClient` to `remoteSessionsLayer({ baseURL })`. For a server-shaped Effect fetch capability, use `remoteSessionsFromFetcher`. Raw Cloudflare Fetchers first pass through Alchemy’s `fromCloudflareFetcher`; the helper is not a replacement raw Fetch API adapter. The canonical `baseURL` describes the auth authority even when a service binding routes requests internally.
 
+### Native Worker composition
+
+Follow [Alchemy’s Worker Layer pattern](https://alchemy.run/infrastructure-as-effects/runtime/#three-ways-to-declare-a-runtime): the lightweight `AuthWorker` identifier lives separately from the default implementation Layer created by `AuthWorker.make(...)`. Only stack composition imports the implementation. Consumers statically import the identifier and the shared function:
+
+```ts
+import { AuthWorker } from "@auth/app/worker-resource";
+import { authenticationForWorker } from "@template/auth/cloudflare";
+import * as Effect from "effect/Effect";
+
+// Within the consuming Worker constructor:
+Effect.gen(function* constructConsumer() {
+  const authentication = yield* authenticationForWorker(AuthWorker);
+  // Provide authentication to the app's HTTP handler layers.
+});
+```
+
+The function registers the native service binding and scalar routing outputs during construction. It returns a deferred request Layer providing `RemoteSessions` and `Authentication`; environment decoding waits until request execution. There is no per-app binding module, import callback, dynamic import, or second auth server.
+
+Composition roots supply the implementation Layer and yield the identifier:
+
+```ts
+import AuthWorkerLive from "@auth/app/worker";
+import { AuthWorker } from "@auth/app/worker-resource";
+
+Effect.gen(function* () {
+  const auth = yield* AuthWorker;
+  const api = yield* ApiWorker;
+  return { authUrl: auth.url, url: api.url };
+}).pipe(Effect.provide(AuthWorkerLive));
+```
+
+The API and test consumer use Alchemy’s native class Worker form so their construction requirements can reference a typed Worker identifier. Logical resource IDs, native D1 migration identities, and runtime session behavior remain the same. The shared package imports no application implementation.
+
 ### Protecting operations deliberately
 
-Follow [Alchemy’s middleware guide](https://alchemy.run/better-auth/guides/http-api-middleware/), using the remote service instead of in-process auth calls. Add `.middleware(Authentication)` to the intended Effect HTTP API endpoint/group and provide `authenticationLayer` with `RemoteSessions`. The API Worker already constructs and provides its auth layer through `makeApiAuthenticationLayer`; no current public contract opts into authentication.
+Follow [Alchemy’s middleware guide](https://alchemy.run/better-auth/guides/http-api-middleware/), using the remote service instead of in-process auth calls. Add `.middleware(Authentication)` to the intended Effect HTTP API endpoint/group and provide `authenticationLayer` with `RemoteSessions`. The API Worker constructs and provides its auth layer through `authenticationForWorker(AuthWorker)`; no current public contract opts into authentication.
 
 Protected operations yield `CurrentUser` and therefore require it in their Effect environment. Its `userId` and `sessionId` come from a validated remote session. A caller-provided user ID does not satisfy that runtime boundary. See the [type witness](../packages/auth/tests/current-user.type-test.ts) and [two-Worker consumer fixture](../apps/auth/tests/fixtures/consumer-worker.ts) for complete native composition examples. Application permission checks remain the application’s responsibility.
 
@@ -90,7 +124,7 @@ Preview, test, and development stages reject a shared cookie domain and isolate 
 
 The native facilities remain the owners: `BetterAuth`, `CloudflareD1`, the deploy-only migration Action, `Random`, `Workers.FetchBinding`, `fromCloudflareFetcher`, `toHttpClient`, and Effect HTTP API middleware/response hooks.
 
-At beta.81, keeping the whole auth Worker resource as a runtime Output would serialize its configuration and authority into the consumer. The API registers the native fetch binding only during deployment, removes the dynamic authority import from runtime code, and carries only named scalar binding-name/origin outputs into the API. At request time, the raw service binding uses the official Alchemy bridges. The URL output must be bound directly so resource dependency discovery sees it. The auth stage also uses an explicitly named scalar output: default keys derived from printed Effect source are unstable between planner and runtime bundles. These constraints are documented beside [the consumer assembly](../apps/api/src/platform/auth.ts) and [auth construction](../apps/auth/src/app/auth.ts), with pinned upstream source links.
+At beta.81, keeping the whole auth Worker resource as a runtime Output would serialize its configuration and authority into the consumer. The shared assembly registers the native fetch binding only during deployment and carries only named scalar binding-name/origin outputs into the consumer. Static imports reference the lightweight Worker identifier, while the default implementation Layer is provided only at stack composition. At request time, the raw service binding uses the official Alchemy bridges. The URL output must be bound directly so resource dependency discovery sees it. The auth stage also uses an explicitly named scalar output: default keys derived from printed Effect source are unstable between planner and runtime bundles. These constraints are documented beside [the shared consumer assembly](../packages/auth/src/cloudflare.ts) and [auth construction](../apps/auth/src/app/auth.ts), with pinned upstream source links.
 
 ## Local evidence and remaining gates
 
@@ -101,6 +135,6 @@ bun test apps/auth/tests/migrations.test.ts
 bun test apps/auth/tests/session-boundary.test.ts packages/auth/tests/binding-isolation.test.ts
 ```
 
-The accepted local migration receipt records 1 test / 33 assertions. The two-Worker receipt records 6 tests / 38 assertions using production auth construction, production consumer binding assembly, real signed D1 sessions, and local workerd. It covers missing/valid/expired/revoked/tampered sessions, concurrent-user isolation, SDK session lookup/sign-out against the discovered origin, renewal/clearing on success and typed errors, and unavailable/malformed responses. Actual generated resource metadata and emitted consumer source maps demonstrate the consumer has no auth D1, signing secret, or authority server implementation. The harness destroyed its local resources after each witness.
+The existing migration witness covers native schema evolution. The static Worker Layer refactor’s focused witness runs the six two-Worker session cases and six production API cases using production auth construction, the shared consumer assembly, real signed D1 sessions, and local workerd. It covers missing/valid/expired/revoked/tampered sessions, concurrent-user isolation, SDK session lookup/sign-out against the discovered origin, renewal/clearing on success and typed errors, and unavailable/malformed responses. Actual generated resource metadata and emitted source maps from both the test consumer and production API demonstrate that consumers have no auth D1, signing secret, or authority server implementation. The source inventory permits only the lightweight auth Worker identifier from the auth app, which may also be tree-shaken. The harness destroyed its local resources after each witness.
 
 The project-wide hygiene gate is pending at this documentation checkpoint; focused receipts do not claim the full suite passed. No cloud deployment, provider flow, UI, shared-domain browser journey, or production backup/recovery has been proven. Cloud integration remains an explicit isolated-stage operation; follow [testing](alchemy/cloudflare/testing.md) and [CI/CD](alchemy/cloudflare/ci-cd.md) before provisioning resources.

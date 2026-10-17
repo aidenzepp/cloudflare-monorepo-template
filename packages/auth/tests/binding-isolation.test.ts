@@ -32,8 +32,16 @@ export const assertBindingIsolation = (
   expect(JSON.stringify(auth)).toContain("BetterAuthSecret_text");
   expect(consumerJson).not.toContain("BetterAuthSecret");
   expect(JSON.stringify(auth)).toContain("AUTH_ORIGIN");
-  expect(map.sources.some((source) => source.includes("apps/api/src/platform/auth.ts"))).toBe(true);
-  expect(map.sources.some((source) => source.includes("apps/auth/src/"))).toBe(false);
+  expect(map.sources.some((source) => source.includes("packages/auth/src/cloudflare.ts"))).toBe(
+    true,
+  );
+  expect(
+    map.sources.filter(
+      (source) =>
+        source.includes("apps/auth/src/") &&
+        !source.endsWith("apps/auth/src/app/worker-resource.ts"),
+    ),
+  ).toEqual([]);
   expect(map.sources.some((source) => source.includes("@alchemy.run/better-auth"))).toBe(false);
   expect(map.sources.some((source) => source.includes("better-auth/dist/api"))).toBe(false);
 };
