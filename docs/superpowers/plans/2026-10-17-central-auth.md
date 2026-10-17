@@ -120,14 +120,14 @@ Each ID occurs once below. All increments are integrable (`yes`); a failed compa
 
 ### U5: Native binding and stack composition
 
-**write_scope:** `packages/auth/package.json`, `packages/auth/src/cloudflare.ts`, `packages/auth/src/cloudflare.test.ts`, `apps/api/src/platform/auth.ts`, `alchemy.run.ts`, `infra/config/auth.ts`, `infra/config/auth.test.ts`.
+**write_scope:** `packages/auth/package.json`, `packages/auth/src/cloudflare.ts`, `packages/auth/src/cloudflare.test.ts`, `apps/api/src/platform/auth.ts`, `apps/api/src/app/worker.ts`, `alchemy.run.ts`, `infra/config/auth.ts`, `infra/config/auth.test.ts`.
 
 **depends_on:** U1, U4. **risk:** high, resource authority/stages. **integrable:** yes.
 
-**Interfaces:** export `./cloudflare` with `remoteSessionsFromFetcher(fetcher, { baseURL: string })`, accepting exact native Effect fetch shape consumed by installed `Bridge.toHttpClient`, returning RemoteSessions layer. Raw binding uses `fromCloudflareFetcher` only when necessary. API platform integration owns acquiring AuthWorker binding and offers an opt-in Authentication layer. Root stack retains `url`, adds `authUrl`.
+**Interfaces:** export `./cloudflare` with `remoteSessionsFromFetcher(fetcher, { baseURL: string })`, accepting exact native Effect fetch shape consumed by installed `Bridge.toHttpClient`, returning RemoteSessions layer. Raw binding uses `fromCloudflareFetcher` only when necessary. API platform integration owns acquiring AuthWorker binding and offers an opt-in Authentication layer. API Worker initialization assembles that native binding/runtime layer so the integration is reachable; authentication remains opt-in per protected route. Root stack retains `url`, adds `authUrl`.
 
 - [ ] Bridge test asserts cookie/header multiplicity survives native fetch-to-client round trip; reuse U3 rather than reimplement lookup.
-- [ ] Compose AuthWorker beside API, preserve stack/state/provider/comment identities. Resolve canonical origin from native Worker outputs/URL bindings. API integration imports no AuthDb/native server service; leave current public router unchanged.
+- [ ] Compose AuthWorker beside API, preserve stack/state/provider/comment identities. Resolve canonical origin from native Worker outputs/URL bindings. Assemble the platform auth binding/runtime layer during API Worker initialization, where native Worker binding registration has the required Worker context. API integration imports no AuthDb/native server service; keep existing public routes public.
 - [ ] Test Effect Config stage rules: unique preview/test prefix, host-only default; no guessed production domain or broad production cookies in previews. Runtime config comes through binding/provider integration, not deployment process-env assumptions.
 - [ ] Run `bun test packages/auth/src/cloudflare.test.ts infra/config/auth.test.ts`; commit `feat(auth): compose private auth Worker binding`.
 
