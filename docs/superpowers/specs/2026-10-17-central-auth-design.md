@@ -1,6 +1,6 @@
 # Central auth foundation
 
-Status: implementation authorized on 2026-10-17; native D1 dependency proof is the first implementation unit.
+Status: provider-neutral foundation implemented and locally verified on 2026-10-17. Check, build, and all 84 tests pass at `7cdbb8d`; aggregate review and its targeted correction are accepted. Provider/UI selection, shared-domain browser acceptance, and cloud deployment remain deferred. See the implementation plan for closeout evidence.
 
 ## Outcome and boundaries
 

@@ -10,6 +10,17 @@
 
 **Spec:** `docs/superpowers/specs/2026-10-17-central-auth-design.md`
 
+## Completion record
+
+Status: U1–U8 and G1 complete on 2026-10-17, on local branch `codex/central-auth`. The checklist below records the original delivery instructions; this closeout records the delivered outcomes.
+
+- U1 native auth: `6f66121`; U2 client/contracts: `e12994a`; U3 remote sessions: `6c6dc01`; U4 middleware: `9183a2d`.
+- U5 binding: `291f01d`, corrected by `e6bc4e5` and `f2f3ac4`; U6 real Worker witness: `00aaa9b`; U7 migration preservation: `0b3b406`; U8 docs: `156aa91`.
+- Gate repairs: `6a6e939` and `7cdbb8d`. G1 at `7cdbb8d`: `bun run check`, `bun run build`, and `bun test apps infra packages` pass; 84 tests, 452 assertions, local workerd/D1 teardown complete.
+- Aggregate audit `39e888c0` covered `ed18f91..156aa91`; its documentation residual AUTH-A1 was repaired and targeted review `2dbdc484` returned `clean_pass` through `7cdbb8d`. Architecture review `c0f679f3` returned `proceed`.
+- Deferred risks have owners and triggers in Vivi: `f2e192d1` requires binding/bundle isolation checks on native integration upgrades; `e4872e74` requires controlled sibling-domain browser acceptance before shared-login deployment claims.
+- No cloud deployment, remote push, main-branch merge, provider selection, or login UI is included in this milestone.
+
 ## Global Constraints
 
 - Preserve Alchemy `2.0.0-beta.81`, Effect `4.0.1`, Bun `1.4.2`; pin added dependencies exactly.
