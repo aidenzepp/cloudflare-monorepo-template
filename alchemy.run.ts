@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import * as GitHub from "alchemy/GitHub";
 import * as Layer from "effect/Layer";
 import * as Output from "alchemy/Output";
+import AuthWorker from "@auth/app/worker";
 import ApiWorker from "@api/app/worker";
 import { PreviewPullRequest } from "@infra/config/stages";
 import { Project } from "@infra/config/project";
@@ -25,6 +26,7 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* provisionTemplate() {
     const pullRequest = yield* PreviewPullRequest.parse(ConfigProvider.fromEnv());
+    const auth = yield* AuthWorker;
     const worker = yield* ApiWorker;
 
     // Part 5 manages a stable preview-comment resource alongside the Worker.
@@ -38,6 +40,6 @@ export default Alchemy.Stack(
       });
     }
 
-    return { url: worker.url };
+    return { authUrl: auth.url, url: worker.url };
   }),
 );

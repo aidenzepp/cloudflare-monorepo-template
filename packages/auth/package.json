@@ -6,7 +6,8 @@
     "./client": "./src/client.ts",
     "./contracts": "./src/contracts.ts",
     "./effect/sessions": "./src/effect/sessions.ts",
-    "./effect": "./src/effect/index.ts"
+    "./effect": "./src/effect/index.ts",
+    "./cloudflare": "./src/cloudflare.ts"
   },
   "dependencies": {
     "better-auth": "1.7.5",

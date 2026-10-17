@@ -6,6 +6,7 @@ import * as Etag from "effect/http/Etag";
 import * as HttpPlatform from "effect/http/HttpPlatform";
 import * as HttpRouter from "effect/http/HttpRouter";
 import { makeHttpLayer } from "@api/app/http";
+import { makeApiAuthenticationLayer } from "@api/platform/auth";
 import { DocumentationPaths } from "@api/app/documentation";
 
 /**
@@ -48,9 +49,17 @@ export default Cloudflare.Worker(
     compatibility: { date: "2026-09-25" },
     main: import.meta.url,
   },
-  Effect.sync(() => ({
-    fetch: HttpRouter.toHttpEffect(
-      makeHttpLayer().pipe(Layer.provide([Etag.layer, HttpPlatformStub, Path.layer])),
-    ),
-  })).pipe(Effect.provide(Cloudflare.Telemetry())),
+  Effect.gen(function* constructApiWorker() {
+    const authentication = yield* makeApiAuthenticationLayer;
+
+    return {
+      fetch: Effect.flatten(
+        HttpRouter.toHttpEffect(
+          makeHttpLayer().pipe(
+            Layer.provide([Etag.layer, HttpPlatformStub, Path.layer, authentication]),
+          ),
+        ),
+      ),
+    };
+  }).pipe(Effect.provide(Cloudflare.Telemetry())),
 );

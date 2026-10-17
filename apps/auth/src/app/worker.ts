@@ -11,6 +11,8 @@ import { AuthDb } from "@auth/platform/database";
  * Hosts the sole authentication authority through Alchemy's native handler.
  * CloudflareD1 registers the database binding and deploy-time migration dependency;
  * no migration engine runs on incoming requests or ships in the Worker bundle.
+ * Worker.URL supplies AUTH_ORIGIN from the deployed or local native URL; the
+ * configuration fallback is used only while assembling the migration schema.
  *
  * @see https://alchemy.run/better-auth/tutorial/part-2/
  * @see https://alchemy.run/better-auth/guides/migrations/
@@ -19,6 +21,7 @@ export default Cloudflare.Worker(
   "Auth",
   {
     compatibility: { date: "2026-09-25", flags: ["nodejs_compat"] },
+    env: { AUTH_ORIGIN: Cloudflare.Worker.URL },
     main: import.meta.url,
   },
   Effect.gen(function* constructAuthWorker() {

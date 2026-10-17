@@ -1,6 +1,7 @@
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import { authCookieConfig } from "@infra/config/auth";
 
 /**
  * Accepts canonical HTTP origins, with plain HTTP restricted to local development.
@@ -76,10 +77,7 @@ export type AuthRuntimeConfig = typeof AuthRuntimeSettings.Type;
  */
 export const authRuntimeConfig = (stage: string) =>
   Config.all({
-    cookieDomain: Config.String("AUTH_COOKIE_DOMAIN").pipe(Config.withDefault("")),
-    cookiePrefix: Config.String("AUTH_COOKIE_PREFIX").pipe(
-      Config.withDefault(`template-auth-${stage}`),
-    ),
+    cookies: authCookieConfig(stage),
     origin: Config.schema(AuthOrigin, "AUTH_ORIGIN").pipe(
       Config.withDefault(new URL("http://localhost:3000")),
     ),
@@ -87,7 +85,7 @@ export const authRuntimeConfig = (stage: string) =>
   }).pipe(
     Config.mapEffect((value) =>
       Schema.decodeUnknownEffect(AuthRuntimeSettings)({
-        ...value,
+        ...value.cookies,
         origin: value.origin.href,
         trustedOrigins: value.trustedOrigins.map((origin) => origin.href),
       }).pipe(Effect.mapError((cause) => new Config.ConfigError(cause))),

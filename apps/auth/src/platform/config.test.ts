@@ -24,11 +24,13 @@ test("local defaults use host-only stage-isolated cookies and no sign-in provide
 
 test("explicit HTTPS sibling origins can share cookies", () => {
   const config = Effect.runSync(
-    decode({
-      AUTH_COOKIE_DOMAIN: "example.com",
-      AUTH_ORIGIN: "https://auth.example.com",
-      AUTH_TRUSTED_ORIGINS: ["https://app.example.com", "https://api.example.com"],
-    }),
+    authRuntimeConfig("prod").parse(
+      ConfigProvider.fromUnknown({
+        AUTH_COOKIE_DOMAIN: "example.com",
+        AUTH_ORIGIN: "https://auth.example.com",
+        AUTH_TRUSTED_ORIGINS: ["https://app.example.com", "https://api.example.com"],
+      }),
+    ),
   );
   expect(makeAuthOptions(config).advanced.crossSubDomainCookies).toEqual({
     domain: "example.com",
