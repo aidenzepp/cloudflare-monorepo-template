@@ -1,6 +1,6 @@
 # Central auth foundation
 
-Status: design for review; compatibility check required before implementation.
+Status: implementation authorized on 2026-10-17; native D1 dependency proof is the first implementation unit.
 
 ## Outcome and boundaries
 
@@ -22,18 +22,18 @@ The first milestone excludes sign-in provider selection, email delivery, login U
 
 ## We are following Alchemy
 
-The [Better Auth tutorial](https://alchemy.run/better-auth/tutorial/part-1/) is the starting pattern, supplemented by its database and middleware guides. We will use supported integrations rather than create an authentication framework. The tutorial combines authentication and application APIs in one Worker; our separation and migration ownership require these explicit adaptations:
+The [Better Auth tutorial](https://alchemy.run/better-auth/tutorial/part-1/) is the starting pattern, supplemented by its database and middleware guides. We will use supported integrations rather than create an authentication framework. The tutorial combines authentication and application APIs in one Worker; our separate auth authority requires these explicit adaptations:
 
 | Tutorial part | Retain | Adapt or defer |
 | --- | --- | --- |
-| [1: Auth service](https://alchemy.run/better-auth/tutorial/part-1/) | Native Better Auth Effect service, Alchemy Worker/resource composition | Dedicated auth Worker; Drizzle database adapter instead of tutorial's Kysely-backed D1 adapter; preserve current stack/state conventions |
+| [1: Auth service](https://alchemy.run/better-auth/tutorial/part-1/) | Native Better Auth Effect service, Alchemy Worker/resource composition | Dedicated auth Worker using the tutorial's native `CloudflareD1` layer; preserve current stack/state conventions |
 | [2: HTTP routes](https://alchemy.run/better-auth/tutorial/part-2/) | Better Auth's HTTP handler and Effect HTTP routing | Mount auth routes in auth Worker only; use installed signatures, not mechanically copied snippets |
 | [3: Browser client](https://alchemy.run/better-auth/tutorial/part-3/) | Stock framework-neutral `createAuthClient` and its operations | Explicit auth origin and credentials across sibling origins; defer tutorial form/assets |
 | [4: Protected API](https://alchemy.run/better-auth/tutorial/part-4/) and [middleware guide](https://alchemy.run/better-auth/guides/http-api-middleware/) | Native `HttpApiMiddleware.Service`, typed errors, request-local identity | Remote session lookup replaces the example's in-process `auth.getSession()` |
 | [5: GitHub](https://alchemy.run/better-auth/tutorial/part-5/) | Available provider integration | Deferred; no provider is selected by this design |
-| [6: Deployment](https://alchemy.run/better-auth/tutorial/part-6/) | Stable secrets, explicit origins, persistence verification | Existing template stages/CI and reviewed SQL; cloud deployment remains a separate authorized operation |
+| [6: Deployment](https://alchemy.run/better-auth/tutorial/part-6/) | Stable secrets, explicit origins, persistence verification | Existing template stages/CI and native additive migrations; cloud deployment remains a separate authorized operation |
 
-This is tutorial-based implementation with two necessary seams: Drizzle-owned migrations and a remote session consumer. Alchemy's native Better Auth service runs inside the Worker holding its database dependency; it is not an out-of-process auth client.
+This follows the native D1 tutorial, with a remote session consumer as the necessary application adaptation. Drizzle is explicitly deferred until a concrete auth requirement justifies it. Alchemy's native Better Auth service runs inside the Worker holding its database dependency; it is not an out-of-process auth client.
 
 ## Ground truth and compatibility gate
 
@@ -41,13 +41,13 @@ Baseline: `4e0446ea6aa96d95775c555105ae4ecac4e314d2`; `package.json` pins Alchem
 
 Evidence checked on 2026-10-17:
 
-- The [npm package page](https://www.npmjs.com/package/%40alchemy.run/better-auth) lists a published matching `2.0.0-beta.81` release. [Upstream main's manifest](https://github.com/alchemy-run/alchemy/blob/main/packages/better-auth/package.json) is already `beta.83`; its workspace/catalog peer declarations do not establish published beta.81 compatibility. Direct registry metadata retrieval failed in this environment. Exact published peers, exports, and the D1/Drizzle combination still need verification; no install or pin change was performed.
-- Installed `node_modules/alchemy/src/Cloudflare/Bridge.ts` exports `fromCloudflareFetcher` and `toHttpClient` from `Cloudflare/Fetcher.ts`. These provide the native service-binding-to-Effect-HTTP transport. `Cloudflare/Workers/WorkerBinding.ts` includes Worker resources as binding targets.
-- Installed `Cloudflare/D1/Database.ts` accepts a migration directory and applies pending migrations; `Cloudflare/D1/ApplyMigrations.ts` owns execution. Installed `Drizzle/Schema.ts` can generate SQL during deployment, which does not satisfy our review-before-apply requirement by itself.
-- Installed `Drizzle/D1.ts` provides an Effect-aware query client. The [Better Auth Drizzle guide](https://alchemy.run/better-auth/databases/drizzle/) requires ordinary Promise-based Drizzle for its adapter, not that Effect proxy. Its detailed example uses Postgres; a working D1 composition must be proved, not inferred from that example.
-- Installed Effect's `AGENTS.md`, layer-composition example, HTTP example, and middleware APIs support `Context.Service`, `Layer`, schema decoding, and request-local authentication dependencies.
+- The tutorial specifies matching `alchemy` and `@alchemy.run/better-auth` releases, Better Auth `1.7.5`, and Kysely. Its native composition is `BetterAuth(...)` provided with `CloudflareD1(AuthDb)`; that layer supplies runtime connectivity and registers the migration action. Kysely is an adapter dependency; application code need not construct a client.
+- An earlier npm package-page inspection established a published `@alchemy.run/better-auth@2.0.0-beta.81` release. Exact published peers/exports remain unverified: registry curl failed DNS, and web registry/tag fetches were unavailable in this planning pass. Latest documentation is evidence for the intended integration, not proof of beta.81 source compatibility.
+- Installed `node_modules/alchemy/src/Cloudflare/Bridge.ts` exports `fromCloudflareFetcher` and `toHttpClient` from `Cloudflare/Fetcher.ts`. `toHttpClient` converts an Effect fetch service into an Effect HTTP client; a native Worker fetch binding may already provide that fetch service, so do not add a redundant conversion. `Cloudflare/Workers/WorkerBinding.ts` admits Worker resources as binding targets.
+- The [native migration guide](https://alchemy.run/better-auth/guides/migrations/) describes a deploy action that compares required auth schema, applies missing tables/columns/indexes before updating the host, and uses the local simulator during development. Plugin fields/model names/indexes participate in its fingerprint. Incompatible changes fail; force is not a data-preservation mechanism.
+- Installed Effect APIs support `Context.Service`, `Layer`, schema decoding, request-local middleware dependencies, and native HTTP cookie handling. Existing Worker/testing conventions are authoritative for the pinned version.
 
-Before product edits: inspect published beta.81 metadata/source, choose compatible pinned Better Auth/Drizzle/Kit/adapter versions, and prove the adapter can acquire a raw D1 binding per request. Preserve current Alchemy/Effect pins. If the matching package cannot support the design, report the exact incompatibility and obtain a dependency decision; do not silently upgrade or substitute a custom server.
+The first implementation unit installs only exact compatible auth dependencies, records the actual package metadata/source and proves native D1 session handling locally. Prefer `@alchemy.run/better-auth@2.0.0-beta.81` and tutorial Better Auth `1.7.5`; select and pin Kysely against the actual published peer range. Do not upgrade Alchemy or Effect. If the package conflicts with these pins or lacks the documented native integration, report the exact incompatibility before a replacement or upgrade. Package retrieval failure is an infrastructure blocker, not a reason to implement a custom server.
 
 ## Shared exports and composition
 
@@ -62,7 +62,7 @@ Proposed `packages/auth` exports are design names, not existing Alchemy APIs. Ad
 
 Type-only inference can connect selected Better Auth fields/plugins to the client without importing server code at runtime. Browser bundle verification must prove that separation. Plugins needing client counterparts are configured explicitly, not discovered remotely.
 
-At provisioning time the stack provisions auth D1, migrations, auth Worker, and the API-to-auth service binding. Only auth receives D1 and signing-secret dependencies. At runtime auth provides the native Better Auth service with a request-aware raw Drizzle database adapter. The API provides `RemoteSessions` through the binding transport. No session query runs while constructing layers or planning infrastructure.
+At provisioning time the stack provisions auth D1, migrations, auth Worker, and the API-to-auth service binding. Only auth receives D1 and signing-secret dependencies. At runtime auth provides the native Better Auth service through `CloudflareD1(AuthDb)`. The API provides `RemoteSessions` through the binding transport. No session query runs while constructing layers or planning infrastructure.
 
 `RemoteSessions` returns a decoded principal-or-null plus response cookies, or an authentication-service failure. Middleware reads the current request, performs lookup, then supplies `CurrentPrincipal` only around that request's downstream effect. A protected domain operation requires this service in its Effect environment. No process-global current-user layer or shared mutable cookie jar is permitted.
 
@@ -78,17 +78,19 @@ Production cookie sharing uses an explicitly configured parent domain, secure Ht
 
 ## Schema and migration ownership
 
-The auth app owns one canonical Drizzle schema and one committed SQL history. Auth configuration/plugins feed Better Auth's schema generator; Drizzle Kit produces SQL for review; Alchemy's D1 resource applies those committed files before code requiring them. The native Better Auth Drizzle layer leaves automatic migration disabled (`migrate: false`); do not also run its Kysely/D1 automatic migrator. See [Drizzle integration](https://alchemy.run/better-auth/databases/drizzle/) and [migration guide](https://alchemy.run/better-auth/guides/migrations/).
+The auth app owns its Better Auth configuration/plugins and private D1. Keep the native automatic migration mechanism enabled; do not introduce Drizzle, Drizzle Kit, generated auth schemas, a parallel SQL migration history, or a second migration runner. Alchemy supplies the deploy-time D1 connection and compares the Better Auth-required schema before updating the Worker. No migration runs on incoming requests or during infrastructure planning. See [native D1](https://alchemy.run/better-auth/databases/cloudflare-d1/) and [migrations](https://alchemy.run/better-auth/guides/migrations/).
 
-Adding a plugin is a schema change, not a runtime switch alone. Review generated table/field changes, defaults, indexes, and backfills against existing users. Renames, required fields, and destructive changes need explicit data-preserving SQL and staged rollout where old instances still run. Keep resource identities, stage, state, signing secret, and applied migration history stable. Never regenerate an initial schema over an existing database. Once Alchemy applies migrations, it owns their applied-history bookkeeping; do not alternate independent migration runners.
+Adding a plugin changes the required schema and its migration fingerprint. Native migrations handle supported additive changes and skip unchanged schema; repeated execution against a current schema must preserve data. Keep stack, stage, resource IDs, state, signing secret, database identity and model names stable during upgrades. Do not confuse a new stage/database with migrating existing users.
 
-Auth-internal queries can use Alchemy's Effect Drizzle integration against the same canonical tables after compatibility is proved. Consumer apps receive identity contracts only, not auth table access. User deletion and application-owned records need a future explicit lifecycle policy; no cascade across databases is assumed.
+Native migrations do not infer renames, conversions or backfills. Before a non-additive change, design a data-preserving rollout, back up and rehearse against a populated copy, and decide how explicit transformations coordinate with the native owner. Existing Worker versions may still run while migration applies; code rollback does not undo schema changes. Stop before data loss or a competing schema manager. Drizzle can be reconsidered later for a demonstrated requirement; its introduction would be a separate ownership decision.
+
+Consumer apps receive identity contracts, never auth table/database access. User deletion and application-owned records need a future explicit lifecycle policy; no cascade across databases is assumed.
 
 ## Isolation, proof, and first milestone
 
 Local tests use the existing Alchemy/Bun workerd harness with isolated local D1, both Workers, and their real binding. Local origins use discovered ports and appropriate local cookies, not production cookie-domain settings. Ports do not isolate cookies, so parallel runs also need distinct cookie names/hosts or independent browser contexts. Preview stages get their own auth database, secrets, binding target, and cookie namespace/scope; never production auth or broad shared production cookies. Cross-origin browser cookie behavior needs a real browser proof on controlled sibling hosts; a service-binding test cannot establish CORS/cookie correctness.
 
-First implementation milestone, after compatibility is settled: a provider-neutral auth Worker/private D1 with reviewed initial migrations, a stock typed client export, and the remote Effect session boundary exercised by a test-only protected handler. Public API behavior remains intact. Controlled fixture users/sessions prove authentication without choosing a production login provider. This is an infrastructure/session milestone, not a usable end-user sign-in release.
+First implementation milestone: a provider-neutral auth Worker/private D1 with native initial/additive migrations, a stock typed client export, and the remote Effect session boundary exercised by a test-only protected handler. Public API behavior remains intact. Controlled fixture users/sessions prove authentication without choosing a production login provider. This is an infrastructure/session milestone, not a usable end-user sign-in release.
 
 Acceptance and focused verification:
 
@@ -102,7 +104,7 @@ No checks above have been executed for this design-only change. Implementation a
 
 ## Decisions and stop conditions
 
-- Blocking product edits: published integration compatibility and concrete pinned dependency set. If unsupported, bring back the smallest evidence-backed choice.
+- First implementation boundary: matching dependency/native-adapter proof. Further units depend on its concrete source and runtime receipt; if unsupported, bring back the smallest evidence-backed choice.
 - Blocking usable sign-in, not the foundation: first provider and its policies; shared login UI versus per-app UI; frontend framework if UI work begins.
 - Blocking shared-domain deployment/browser acceptance: actual trusted origins, controlled domain, cookie scope, and preview-host policy. Do not invent production domains.
 - Deferred until exposed: account deletion, cross-app profile updates, organizations, and unrelated-domain SSO. Their absence does not authorize destructive defaults.
