@@ -13,7 +13,7 @@ flowchart LR
   API -->|service binding: session lookup| Auth
   Auth --> AuthDB[(Private auth D1)]
   API --> AppDB[(Application data)]
-  API --> Principal[Request-local CurrentPrincipal]
+  API --> Principal[Request-local CurrentUser]
 ```
 
 Identity validation belongs to auth. Project access and other application permissions belong to the application. `created_by` comes from the validated principal, never a caller-supplied identity. Shared types express dependencies; they do not replace runtime validation or prevent trusted server code from deliberately supplying a fake principal.
@@ -57,14 +57,14 @@ Proposed `packages/auth` exports are design names, not existing Alchemy APIs. Ad
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `client`     | Browser-safe factory around `better-auth/client`, accepting public auth origin and configured client plugins; ordinary Better Auth operations remain available |
 | `contracts`  | Minimal principal/runtime response schemas and public inferred types; no server, database, secret, or provisioning imports                                     |
-| `effect`     | `RemoteSessions`, `Authentication` middleware, `CurrentPrincipal`; depends on an Effect `HttpClient` and public origin configuration                           |
+| `effect`     | `RemoteSessions`, `Authentication` middleware, `CurrentUser`; depends on an Effect `HttpClient` and public origin configuration                                |
 | `cloudflare` | Small runtime adapter composing the native binding bridge with `RemoteSessions`; provisioning resources stay in app/infra modules                              |
 
 Type-only inference can connect selected Better Auth fields/plugins to the client without importing server code at runtime. Browser bundle verification must prove that separation. Plugins needing client counterparts are configured explicitly, not discovered remotely.
 
 At provisioning time the stack provisions auth D1, migrations, auth Worker, and the API-to-auth service binding. Only auth receives D1 and signing-secret dependencies. At runtime auth provides the native Better Auth service through `CloudflareD1(AuthDb)`. The API provides `RemoteSessions` through the binding transport. No session query runs while constructing layers or planning infrastructure.
 
-`RemoteSessions` returns a decoded principal-or-null plus response cookies, or an authentication-service failure. Middleware reads the current request, performs lookup, then supplies `CurrentPrincipal` only around that request's downstream effect. A protected domain operation requires this service in its Effect environment. No process-global current-user layer or shared mutable cookie jar is permitted.
+`RemoteSessions` returns a decoded principal-or-null plus response cookies, or an authentication-service failure. Middleware reads the current request, performs lookup, then supplies `CurrentUser` only around that request's downstream effect. A protected domain operation requires this service in its Effect environment. No process-global current-user layer or shared mutable cookie jar is permitted.
 
 ## Cookies, refresh, and failures
 

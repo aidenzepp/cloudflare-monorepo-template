@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import { Cookies, HttpEffect, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiMiddleware } from "effect/http-api";
-import { CurrentPrincipal } from "@auth-client/effect/principal";
+import { CurrentUser } from "@auth-client/effect/current-user";
 import { AuthServiceUnavailable, RemoteSessions } from "@auth-client/effect/sessions";
 
 /**
@@ -22,7 +22,7 @@ export class Unauthenticated extends Schema.TaggedError<Unauthenticated>()(
  */
 export class Authentication extends HttpApiMiddleware.Service<
   Authentication,
-  { provides: CurrentPrincipal }
+  { provides: CurrentUser }
 >()("@template/auth/Authentication", { error: [Unauthenticated, AuthServiceUnavailable] }) {}
 
 /**
@@ -72,7 +72,7 @@ export const authenticationLayer = Layer.effect(
           return yield* new Unauthenticated({ message: "Authentication is required." });
         }
 
-        return yield* Effect.provideService(httpEffect, CurrentPrincipal, result.principal);
+        return yield* Effect.provideService(httpEffect, CurrentUser, result.principal);
       }),
     );
   }),

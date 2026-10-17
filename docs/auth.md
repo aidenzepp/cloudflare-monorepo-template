@@ -45,13 +45,13 @@ The [migration witness](../apps/auth/tests/migrations.test.ts) exercises a stabl
 
 ## Consumer APIs
 
-| Import                           | Exports and use                                                                                                                           |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `@template/auth/client`          | `createAuthClient({ baseURL })`: framework-neutral stock Better Auth SDK with credentials included                                        |
-| `@template/auth/contracts`       | `Principal`, `AuthenticatedSession`, `Session`, and their public schema types                                                             |
-| `@template/auth/effect`          | `RemoteSessions`, `remoteSessionsLayer`, `Authentication`, `authenticationLayer`, `CurrentPrincipal`, typed failures, and `SessionLookup` |
-| `@template/auth/effect/sessions` | Session-service exports without importing HTTP API middleware                                                                             |
-| `@template/auth/cloudflare`      | `remoteSessionsFromFetcher(fetcher, { baseURL })`, using Alchemy’s native Effect HTTP bridge                                              |
+| Import                           | Exports and use                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `@template/auth/client`          | `createAuthClient({ baseURL })`: framework-neutral stock Better Auth SDK with credentials included                                   |
+| `@template/auth/contracts`       | `Principal`, `AuthenticatedSession`, `Session`, and their public schema types                                                        |
+| `@template/auth/effect`          | `RemoteSessions`, `remoteSessionsLayer`, `Authentication`, `authenticationLayer`, `CurrentUser`, typed failures, and `SessionLookup` |
+| `@template/auth/effect/sessions` | Session-service exports without importing HTTP API middleware                                                                        |
+| `@template/auth/cloudflare`      | `remoteSessionsFromFetcher(fetcher, { baseURL })`, using Alchemy’s native Effect HTTP bridge                                         |
 
 Use `@auth-client/*` source aliases inside this checkout; package consumers use the export paths above. Browser imports must stay under `/client` or `/contracts`; never import authority implementation, D1 resources, or server transport into a browser bundle. The SDK exposes normal Better Auth methods, but enabled server providers determine which sign-in methods work. This wrapper does not yet configure client plugins or custom-field inference; add matching public client configuration when a server plugin needs it. See [Alchemy’s client tutorial](https://alchemy.run/better-auth/tutorial/part-3/).
 
@@ -61,7 +61,7 @@ For a plain Effect HTTP transport, provide `HttpClient.HttpClient` to `remoteSes
 
 Follow [Alchemy’s middleware guide](https://alchemy.run/better-auth/guides/http-api-middleware/), using the remote service instead of in-process auth calls. Add `.middleware(Authentication)` to the intended Effect HTTP API endpoint/group and provide `authenticationLayer` with `RemoteSessions`. The API Worker already constructs and provides its auth layer through `makeApiAuthenticationLayer`; no current public contract opts into authentication.
 
-Protected operations yield `CurrentPrincipal` and therefore require it in their Effect environment. Its `userId` and `sessionId` come from a validated remote session. A caller-provided user ID does not satisfy that runtime boundary. See the [type witness](../packages/auth/tests/principal.type-test.ts) and [two-Worker consumer fixture](../apps/auth/tests/fixtures/consumer-worker.ts) for complete native composition examples. Application permission checks remain the application’s responsibility.
+Protected operations yield `CurrentUser` and therefore require it in their Effect environment. Its `userId` and `sessionId` come from a validated remote session. A caller-provided user ID does not satisfy that runtime boundary. See the [type witness](../packages/auth/tests/current-user.type-test.ts) and [two-Worker consumer fixture](../apps/auth/tests/fixtures/consumer-worker.ts) for complete native composition examples. Application permission checks remain the application’s responsibility.
 
 `RemoteSessions.lookup(headers)` forwards only the current request’s Cookie header, validates matching session/user IDs, and returns a principal or a successful anonymous result plus cookie updates. Authentication middleware converts anonymous results into `Unauthenticated` (401); transport, status, decoding, or identity failures become `AuthServiceUnavailable` (503). It relays refresh/clear cookies through Effect’s pre-response hook, including typed downstream failures. Direct session-service callers must also relay cookie updates, including those retained on unavailable failures. No shared cookie jar, session cache, or automatic retry is installed.
 

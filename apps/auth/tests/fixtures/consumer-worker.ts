@@ -11,7 +11,7 @@ import { remoteSessionsFromFetcher } from "@auth-client/cloudflare";
 
 import { Principal } from "@auth-client/contracts";
 import { Authentication, authenticationLayer } from "@auth-client/effect/middleware";
-import { CurrentPrincipal } from "@auth-client/effect/principal";
+import { CurrentUser } from "@auth-client/effect/current-user";
 
 /**
  * Exercises error encoding outside the authentication middleware.
@@ -73,7 +73,7 @@ export default Cloudflare.Worker(
     const authentication = yield* makeApiAuthenticationLayer;
     const handlers = HttpApiBuilder.group(api, "private", (group) =>
       group
-        .handle("identity", () => CurrentPrincipal)
+        .handle("identity", () => CurrentUser)
         .handle("forbidden", () =>
           Effect.fail(new Forbidden({ message: "Denied by application policy." })),
         ),
@@ -115,7 +115,7 @@ export default Cloudflare.Worker(
         .middleware(Authentication),
     );
     const faultHandlers = HttpApiBuilder.group(faultApi, "fault", (group) =>
-      group.handle("identity", () => CurrentPrincipal).handle("malformed", () => CurrentPrincipal),
+      group.handle("identity", () => CurrentUser).handle("malformed", () => CurrentUser),
     );
     const normal = HttpRouter.toHttpEffect(
       HttpApiBuilder.layer(api).pipe(Layer.provide([handlers, HttpServer.layerServices])),

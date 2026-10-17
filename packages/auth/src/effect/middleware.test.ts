@@ -8,7 +8,7 @@ import { HttpRouter, HttpServer } from "effect/http";
 import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { Principal } from "@auth-client/contracts";
 import { Authentication, authenticationLayer } from "@auth-client/effect/middleware";
-import { CurrentPrincipal } from "@auth-client/effect/principal";
+import { CurrentUser } from "@auth-client/effect/current-user";
 import { AuthServiceUnavailable, RemoteSessions } from "@auth-client/effect/sessions";
 
 /**
@@ -78,7 +78,7 @@ const withFixture = (
 ) => {
   const protectedHandlers = HttpApiBuilder.group(fixtureApi, "private", (group) =>
     group
-      .handle("identity", () => CurrentPrincipal)
+      .handle("identity", () => CurrentUser)
       .handle("forbidden", () => Effect.fail(new ProjectForbidden({ message: "Access denied." })))
       .handle("unavailable", () =>
         Effect.fail(new ProjectUnavailable({ message: "Project service is unavailable." })),

@@ -116,15 +116,15 @@ Each ID occurs once below. All increments are integrable (`yes`); a failed compa
 
 ### U4: Request-local authentication middleware
 
-**write_scope:** `packages/auth/package.json`, `packages/auth/src/effect/middleware.ts`, `packages/auth/src/effect/middleware.test.ts`, `packages/auth/src/effect/principal.ts`, `packages/auth/tests/principal.type-test.ts`.
+**write_scope:** `packages/auth/package.json`, `packages/auth/src/effect/middleware.ts`, `packages/auth/src/effect/middleware.test.ts`, `packages/auth/src/effect/current-user.ts`, `packages/auth/tests/current-user.type-test.ts`.
 
 **depends_on:** U3. **risk:** high, identity and response scope. **integrable:** yes.
 
-**Interfaces:** Context service `CurrentPrincipal` contains Principal. Native `Authentication` HttpApiMiddleware provides CurrentPrincipal and declares `Unauthenticated` (401, `Authentication is required.`) / `AuthServiceUnavailable` (503). `authenticationLayer` requires RemoteSessions, reads native current request during execution, and supplies principal only downstream. Export `./effect` re-exports services/middleware without Cloudflare dependency.
+**Interfaces:** Context service `CurrentUser` contains Principal. Native `Authentication` HttpApiMiddleware provides CurrentUser and declares `Unauthenticated` (401, `Authentication is required.`) / `AuthServiceUnavailable` (503). `authenticationLayer` requires RemoteSessions, reads native current request during execution, and supplies principal only downstream. Export `./effect` re-exports services/middleware without Cloudflare dependency.
 
 - [ ] Write in-memory HttpApi protected/public fixture: missing session → 401, unavailable → 503, valid → correct user; public route requires no auth service.
 - [ ] Install native per-request response processing before failing lookup/invoking downstream so multiple clearing/renewal cookies survive 200, 401, 503 and downstream typed 4xx/5xx. Do not comma-join headers or expose cookies in errors.
-- [ ] Test concurrent users, sequential user/anonymous and cancellation; no principal outside request scope. Add type witnesses that an operation yielding CurrentPrincipal cannot be assigned to an environment-free Effect and middleware supplies its handler requirement; G1 executes typecheck.
+- [ ] Test concurrent users, sequential user/anonymous and cancellation; no principal outside request scope. Add type witnesses that an operation yielding CurrentUser cannot be assigned to an environment-free Effect and middleware supplies its handler requirement; G1 executes typecheck.
 - [ ] Run `bun test packages/auth/src/effect/middleware.test.ts`; commit `feat(auth): provide request-local auth middleware`.
 
 **done_when:** Native middleware enforces typed identity dependency and preserves response cookies on success/errors with no leakage.

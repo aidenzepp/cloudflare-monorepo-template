@@ -4,7 +4,7 @@ export {
   authenticationLayer,
 } from "@auth-client/effect/middleware";
 
-export { CurrentPrincipal } from "@auth-client/effect/principal";
+export { CurrentUser } from "@auth-client/effect/current-user";
 
 export {
   AuthServiceUnavailable,
