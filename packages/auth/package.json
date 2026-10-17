@@ -1,0 +1,13 @@
+{
+  "name": "@template/auth",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./contracts": "./src/contracts.ts"
+  },
+  "dependencies": {
+    "better-auth": "1.7.5",
+    "effect": "4.0.1"
+  }
+}

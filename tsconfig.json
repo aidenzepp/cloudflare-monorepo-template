@@ -14,8 +14,9 @@
       "@api/*": ["./apps/api/src/*"],
       "@auth/*": ["./apps/auth/src/*"],
       "@infra/*": ["./infra/*"],
-      "@test/*": ["./test/*"]
+      "@test/*": ["./test/*"],
+      "@auth-client/*": ["./packages/auth/src/*"]
     }
   },
-  "include": ["apps", "test", "alchemy.run.ts", "vite.config.ts", "infra", "tools"]
+  "include": ["apps", "test", "alchemy.run.ts", "vite.config.ts", "infra", "tools", "packages"]
 }
