@@ -24,14 +24,14 @@ The first milestone excludes sign-in provider selection, email delivery, login U
 
 The [Better Auth tutorial](https://alchemy.run/better-auth/tutorial/part-1/) is the starting pattern, supplemented by its database and middleware guides. We will use supported integrations rather than create an authentication framework. The tutorial combines authentication and application APIs in one Worker; our separate auth authority requires these explicit adaptations:
 
-| Tutorial part | Retain | Adapt or defer |
-| --- | --- | --- |
-| [1: Auth service](https://alchemy.run/better-auth/tutorial/part-1/) | Native Better Auth Effect service, Alchemy Worker/resource composition | Dedicated auth Worker using the tutorial's native `CloudflareD1` layer; preserve current stack/state conventions |
-| [2: HTTP routes](https://alchemy.run/better-auth/tutorial/part-2/) | Better Auth's HTTP handler and Effect HTTP routing | Mount auth routes in auth Worker only; use installed signatures, not mechanically copied snippets |
-| [3: Browser client](https://alchemy.run/better-auth/tutorial/part-3/) | Stock framework-neutral `createAuthClient` and its operations | Explicit auth origin and credentials across sibling origins; defer tutorial form/assets |
-| [4: Protected API](https://alchemy.run/better-auth/tutorial/part-4/) and [middleware guide](https://alchemy.run/better-auth/guides/http-api-middleware/) | Native `HttpApiMiddleware.Service`, typed errors, request-local identity | Remote session lookup replaces the example's in-process `auth.getSession()` |
-| [5: GitHub](https://alchemy.run/better-auth/tutorial/part-5/) | Available provider integration | Deferred; no provider is selected by this design |
-| [6: Deployment](https://alchemy.run/better-auth/tutorial/part-6/) | Stable secrets, explicit origins, persistence verification | Existing template stages/CI and native additive migrations; cloud deployment remains a separate authorized operation |
+| Tutorial part                                                                                                                                            | Retain                                                                   | Adapt or defer                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| [1: Auth service](https://alchemy.run/better-auth/tutorial/part-1/)                                                                                      | Native Better Auth Effect service, Alchemy Worker/resource composition   | Dedicated auth Worker using the tutorial's native `CloudflareD1` layer; preserve current stack/state conventions     |
+| [2: HTTP routes](https://alchemy.run/better-auth/tutorial/part-2/)                                                                                       | Better Auth's HTTP handler and Effect HTTP routing                       | Mount auth routes in auth Worker only; use installed signatures, not mechanically copied snippets                    |
+| [3: Browser client](https://alchemy.run/better-auth/tutorial/part-3/)                                                                                    | Stock framework-neutral `createAuthClient` and its operations            | Explicit auth origin and credentials across sibling origins; defer tutorial form/assets                              |
+| [4: Protected API](https://alchemy.run/better-auth/tutorial/part-4/) and [middleware guide](https://alchemy.run/better-auth/guides/http-api-middleware/) | Native `HttpApiMiddleware.Service`, typed errors, request-local identity | Remote session lookup replaces the example's in-process `auth.getSession()`                                          |
+| [5: GitHub](https://alchemy.run/better-auth/tutorial/part-5/)                                                                                            | Available provider integration                                           | Deferred; no provider is selected by this design                                                                     |
+| [6: Deployment](https://alchemy.run/better-auth/tutorial/part-6/)                                                                                        | Stable secrets, explicit origins, persistence verification               | Existing template stages/CI and native additive migrations; cloud deployment remains a separate authorized operation |
 
 This follows the native D1 tutorial, with a remote session consumer as the necessary application adaptation. Drizzle is explicitly deferred until a concrete auth requirement justifies it. Alchemy's native Better Auth service runs inside the Worker holding its database dependency; it is not an out-of-process auth client.
 
@@ -53,12 +53,12 @@ The first implementation unit installs only exact compatible auth dependencies, 
 
 Proposed `packages/auth` exports are design names, not existing Alchemy APIs. Adding this package requires deliberately extending the root workspace configuration, which currently includes only `apps/*`.
 
-| Export | Consumer contract |
-| --- | --- |
-| `client` | Browser-safe factory around `better-auth/client`, accepting public auth origin and configured client plugins; ordinary Better Auth operations remain available |
-| `contracts` | Minimal principal/runtime response schemas and public inferred types; no server, database, secret, or provisioning imports |
-| `effect` | `RemoteSessions`, `Authentication` middleware, `CurrentPrincipal`; depends on an Effect `HttpClient` and public origin configuration |
-| `cloudflare` | Small runtime adapter composing the native binding bridge with `RemoteSessions`; provisioning resources stay in app/infra modules |
+| Export       | Consumer contract                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client`     | Browser-safe factory around `better-auth/client`, accepting public auth origin and configured client plugins; ordinary Better Auth operations remain available |
+| `contracts`  | Minimal principal/runtime response schemas and public inferred types; no server, database, secret, or provisioning imports                                     |
+| `effect`     | `RemoteSessions`, `Authentication` middleware, `CurrentPrincipal`; depends on an Effect `HttpClient` and public origin configuration                           |
+| `cloudflare` | Small runtime adapter composing the native binding bridge with `RemoteSessions`; provisioning resources stay in app/infra modules                              |
 
 Type-only inference can connect selected Better Auth fields/plugins to the client without importing server code at runtime. Browser bundle verification must prove that separation. Plugins needing client counterparts are configured explicitly, not discovered remotely.
 

@@ -14,15 +14,15 @@ flowchart LR
 
 ## Ownership and versions
 
-| Surface | Owning source |
-| --- | --- |
-| Better Auth options and native Effect service | [apps/auth/src/app/auth.ts](../apps/auth/src/app/auth.ts) |
-| Native handler, self URL, and D1 layer | [apps/auth/src/app/worker.ts](../apps/auth/src/app/worker.ts) |
-| Private D1 resource | [apps/auth/src/platform/database.ts](../apps/auth/src/platform/database.ts) |
-| Validated origins | [apps/auth/src/platform/config.ts](../apps/auth/src/platform/config.ts) |
-| Stage cookie policy | [infra/config/auth.ts](../infra/config/auth.ts) |
-| API service-binding assembly | [apps/api/src/platform/auth.ts](../apps/api/src/platform/auth.ts) |
-| Public package exports | [packages/auth/package.json](../packages/auth/package.json) |
+| Surface                                       | Owning source                                                               |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| Better Auth options and native Effect service | [apps/auth/src/app/auth.ts](../apps/auth/src/app/auth.ts)                   |
+| Native handler, self URL, and D1 layer        | [apps/auth/src/app/worker.ts](../apps/auth/src/app/worker.ts)               |
+| Private D1 resource                           | [apps/auth/src/platform/database.ts](../apps/auth/src/platform/database.ts) |
+| Validated origins                             | [apps/auth/src/platform/config.ts](../apps/auth/src/platform/config.ts)     |
+| Stage cookie policy                           | [infra/config/auth.ts](../infra/config/auth.ts)                             |
+| API service-binding assembly                  | [apps/api/src/platform/auth.ts](../apps/api/src/platform/auth.ts)           |
+| Public package exports                        | [packages/auth/package.json](../packages/auth/package.json)                 |
 
 The pinned runtime dependencies are `alchemy` and `@alchemy.run/better-auth` **2.0.0-beta.81**, `better-auth` **1.7.5**, `effect` **4.0.1**, and `kysely` **0.29.4**. Kysely supports the native persistence/migration integration; there is no Drizzle schema or migration pipeline for auth. The workspace SDK package is `@template/auth`, and the authority app is `@template/auth-worker`.
 
@@ -45,13 +45,13 @@ The [migration witness](../apps/auth/tests/migrations.test.ts) exercises a stabl
 
 ## Consumer APIs
 
-| Import | Exports and use |
-| --- | --- |
-| `@template/auth/client` | `createAuthClient({ baseURL })`: framework-neutral stock Better Auth SDK with credentials included |
-| `@template/auth/contracts` | `Principal`, `AuthenticatedSession`, `Session`, and their public schema types |
-| `@template/auth/effect` | `RemoteSessions`, `remoteSessionsLayer`, `Authentication`, `authenticationLayer`, `CurrentPrincipal`, typed failures, and `SessionLookup` |
-| `@template/auth/effect/sessions` | Session-service exports without importing HTTP API middleware |
-| `@template/auth/cloudflare` | `remoteSessionsFromFetcher(fetcher, { baseURL })`, using Alchemy’s native Effect HTTP bridge |
+| Import                           | Exports and use                                                                                                                           |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `@template/auth/client`          | `createAuthClient({ baseURL })`: framework-neutral stock Better Auth SDK with credentials included                                        |
+| `@template/auth/contracts`       | `Principal`, `AuthenticatedSession`, `Session`, and their public schema types                                                             |
+| `@template/auth/effect`          | `RemoteSessions`, `remoteSessionsLayer`, `Authentication`, `authenticationLayer`, `CurrentPrincipal`, typed failures, and `SessionLookup` |
+| `@template/auth/effect/sessions` | Session-service exports without importing HTTP API middleware                                                                             |
+| `@template/auth/cloudflare`      | `remoteSessionsFromFetcher(fetcher, { baseURL })`, using Alchemy’s native Effect HTTP bridge                                              |
 
 Use `@auth-client/*` source aliases inside this checkout; package consumers use the export paths above. Browser imports must stay under `/client` or `/contracts`; never import authority implementation, D1 resources, or server transport into a browser bundle. The SDK exposes normal Better Auth methods, but enabled server providers determine which sign-in methods work. This wrapper does not yet configure client plugins or custom-field inference; add matching public client configuration when a server plugin needs it. See [Alchemy’s client tutorial](https://alchemy.run/better-auth/tutorial/part-3/).
 
@@ -73,16 +73,16 @@ Future application databases store stable user IDs by value, such as `projects.c
 
 The stack outputs `authUrl` and `url`. Alchemy’s `Worker.URL` binds the auth Worker’s own discovered origin to `AUTH_ORIGIN`, including the native local URL. The `http://localhost:3000` fallback in config is for schema assembly; it is not a fixed deployed auth URL. Consumers obtain the authority URL through a named scalar output and route through the native service binding.
 
-| Setting | Current policy |
-| --- | --- |
-| `AUTH_ORIGIN` | Native self-URL binding; canonical HTTPS origin, or HTTP loopback in local development |
-| `AUTH_TRUSTED_ORIGINS` | Exact allowed browser origins; defaults to an empty array; no wildcard, credentials, path, query, or fragment |
-| `AUTH_COOKIE_DOMAIN` | Defaults to host-only cookies; explicit lowercase parent domain accepted only in `prod` |
-| `AUTH_COOKIE_PREFIX` | Defaults to `template-auth-<stage>`; nonproduction overrides must end in `-<stage>` |
+| Setting                | Current policy                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `AUTH_ORIGIN`          | Runtime native self-URL binding; also supply the canonical origin during provisioning when enabling shared cookies |
+| `AUTH_TRUSTED_ORIGINS` | Exact allowed browser origins; defaults to an empty array; no wildcard, credentials, path, query, or fragment      |
+| `AUTH_COOKIE_DOMAIN`   | Defaults to host-only cookies; explicit lowercase parent domain accepted only in `prod`                            |
+| `AUTH_COOKIE_PREFIX`   | Defaults to `template-auth-<stage>`; nonproduction overrides must end in `-<stage>`                                |
 
 Settings use Effect Config/Schema and Alchemy’s Worker binding discovery; supplying an invalid value fails instead of silently falling back. See [configuration](alchemy/configuration.md). Preserve Better Auth’s CSRF and origin checks.
 
-Shared sibling-subdomain login requires HTTPS, an explicit parent cookie domain, and every configured origin under that parent. Only trusted applications should participate in that cookie boundary. Deployment must also establish the actual custom domains/routes and verify credentialed browser requests and origin/CORS behavior. Those routes and production-browser proofs are not configured by this foundation. Browser credentials alone do not create the required cookie or origin policy. See [Better Auth cookies](https://better-auth.com/docs/concepts/cookies).
+Shared sibling-subdomain login requires HTTPS, an explicit parent cookie domain, and every configured origin under that parent. When provisioning with `AUTH_COOKIE_DOMAIN=example.com`, also supply the deployment-process setting `AUTH_ORIGIN=https://auth.example.com`. Stack construction validates these settings before the runtime `Worker.URL` binding resolves; omitting that construction input leaves the localhost fallback and correctly rejects shared cookies. Establish the actual custom domain/routes so the discovered runtime authority origin matches the canonical provisioning origin before deploying shared-domain login. Only trusted applications should participate in that cookie boundary. Deployment must also establish the actual custom domains/routes and verify credentialed browser requests and origin/CORS behavior. Those routes and production-browser proofs are not configured by this foundation. Browser credentials alone do not create the required cookie or origin policy. See [Better Auth cookies](https://better-auth.com/docs/concepts/cookies).
 
 Preview, test, and development stages reject a shared cookie domain and isolate cookie names by stage. Host-only defaults prevent accidental production cookie sharing, but do not promise cross-host shared-browser login in previews. Existing `workers.dev` URLs are not a substitute for an owned shared parent domain. See [stage definitions](../infra/config/stages.ts).
 
