@@ -1,6 +1,6 @@
 # Static auth Worker Layer refactor
 
-Status: READY amendment to the implemented central-auth foundation. Operator authorized this refactor; no additional design approval is required. Baseline: `40bacbc37bd885cc618b5b4d1e512232b5a58b5a`.
+Status: implemented in `2777fc9` and independently reviewed on 2026-10-17. Baseline: `40bacbc37bd885cc618b5b4d1e512232b5a58b5a`. Final formatting/check verification remains pending after this documentation correction; see closeout below.
 
 ## Outcome and invariants
 
@@ -28,7 +28,7 @@ This preserves two separate lifetimes: infrastructure registration occurs during
 Consumer construction becomes the following shape (implementation supplies full imports/types):
 
 ```ts
-const authentication = yield* authenticationForWorker(AuthWorker);
+const authentication = yield * authenticationForWorker(AuthWorker);
 // Existing HTTP assembly provides this deferred request layer.
 ```
 
@@ -80,6 +80,8 @@ After R1 commits, run `bun run check`, `bun run build`, then `bun test apps infr
 
 Freeze implementation range from `40bacbc` through the final accepted tip. Send range, paths and R1/G1 receipts to an evidence-honesty Auditor and strategic CTO reviewer; no default suite replay. Resolve findings on their named boundary. No push/deployment is authorized.
 
-## Readiness
+## Implementation closeout
 
-READY: one behavior-preserving integration change, one shared assembly module, explicit native shape/timing, exhaustive current-source inventory, focused witness and separate broad gate. No unresolved operator decision. R1 has one definition in this document; G1 owns completion proof rather than another product edit. This is an amendment, not a reopening of provider/UI/domain decisions or the original foundation plan.
+R1 landed in `2777fc9`: native Worker implementation Layer, static identifier imports, and shared consumer wiring. The focused real-Worker witness passed 12 tests / 60 assertions, including binding and emitted-bundle isolation. G1 (`7b3c6bd8`) recorded passing build, lint, typecheck, and all 84 tests with local cleanup at that source tip; `bun run check` stopped on formatting in this plan. This documentation-only correction leaves final `check` verification pending with G1.
+
+Aggregate evidence review `240d4942` returned `clean_pass`; strategic architecture review `380bcb6d` returned `proceed`. Both were accepted. No source behavior, dependency, provider/UI/domain decision, push, or deployment changed in this closeout.

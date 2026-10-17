@@ -2,6 +2,8 @@
 
 Status: provider-neutral foundation implemented and locally verified on 2026-10-17. Check, build, and all 84 tests pass at `7cdbb8d`; aggregate review and its targeted correction are accepted. Provider/UI selection, shared-domain browser acceptance, and cloud deployment remain deferred. See the implementation plan for closeout evidence.
 
+Static Worker refactor: implemented in `2777fc9` using Alchemy’s native Worker Layer pattern, static imports, and shared consumer wiring. Focused proof passed 12 tests / 60 assertions; G1 (`7b3c6bd8`) recorded passing build, lint, typecheck, and all 84 tests with local cleanup. Final `check` verification remains pending after the refactor-plan formatting correction. Aggregate review `240d4942` (`clean_pass`) and architecture review `380bcb6d` (`proceed`) were accepted. See the [refactor closeout](../plans/2026-10-17-auth-worker-layer-refactor.md#implementation-closeout).
+
 ## Outcome and boundaries
 
 Add one `apps/auth` Cloudflare Worker as the authentication authority for trusted applications under one parent domain. It alone binds the auth D1 database and constructs Better Auth. Other Workers validate sessions through its HTTP interface over service bindings. Application databases store stable auth user IDs as logical references; there are no cross-database foreign keys.
