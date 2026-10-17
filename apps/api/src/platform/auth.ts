@@ -45,8 +45,10 @@ const authResource = Effect.gen(function* resolveAuthResource() {
  * Its beta.81 client closes over a Worker resource; retaining that resource as
  * a runtime Output would serialize excessive authority. At request time the
  * raw binding therefore uses Alchemy's supported fromCloudflareFetcher and
- * toHttpClient bridge, rather than a custom fetch adapter. The two-Worker
- * runtime witness owns proof of the resulting bundle and binding isolation.
+ * toHttpClient bridge, rather than a custom fetch adapter. Bind the URL Output
+ * directly during construction so the planner sees its resource dependency;
+ * wrapping resource acquisition in fromEffect hides that dependency. Runtime
+ * code reads only the resulting scalar values from WorkerEnvironment.
  *
  * @returns A request layer providing Authentication and RemoteSessions.
  * @see https://alchemy.run/cloudflare/apis/effect-http-api/
@@ -56,25 +58,20 @@ export const makeApiAuthenticationLayer = Effect.gen(function* makeApiAuthentica
   if (globalThis.__ALCHEMY_RUNTIME__ !== true) {
     const worker = yield* authResource;
     yield* (yield* Cloudflare.Workers.Fetch)(worker);
+    yield* Output.named(Output.literal(worker.LogicalId), "AuthServiceBindingName");
+    yield* Output.named(worker.url, "AuthServiceOrigin");
   }
 
-  const bindingName = yield* Output.named(
-    Output.fromEffect(authResource.pipe(Effect.map((worker) => worker.LogicalId))),
-    "AuthServiceBindingName",
-  );
-  const origin = yield* Output.named(
-    Output.fromEffect(authResource).pipe(Output.flatMap((worker) => worker.url)),
-    "AuthServiceOrigin",
-  );
   const env = yield* Cloudflare.Workers.WorkerEnvironment;
 
   return Layer.unwrap(
     Effect.gen(function* makeRequestAuthentication() {
-      const name = yield* bindingName;
-      const baseURL = yield* origin;
-      if (baseURL === undefined) {
-        return yield* Effect.die("The auth Worker must expose a public URL.");
-      }
+      const name = yield* Schema.decodeUnknownEffect(Schema.String)(
+        env.AuthServiceBindingName,
+      ).pipe(Effect.orDie);
+      const baseURL = yield* Schema.decodeUnknownEffect(Schema.String)(env.AuthServiceOrigin).pipe(
+        Effect.orDie,
+      );
 
       const binding = yield* Schema.decodeUnknownEffect(ServiceFetcher)(env[name]).pipe(
         Effect.orDie,
