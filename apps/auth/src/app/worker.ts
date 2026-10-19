@@ -7,6 +7,7 @@ import * as Layer from "effect/Layer";
 import * as HttpRouter from "effect/http/HttpRouter";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import { AuthConfig } from "@auth/app/config";
+import { DocumentationPaths } from "@auth/app/documentation";
 import { HttpLive } from "@auth/app/http";
 import { Auth } from "@auth/features/auth/auth";
 import { AuthDb } from "@auth/platform/database";
@@ -30,7 +31,10 @@ import { Project } from "@infra/config/project";
 export default class AuthApi extends Cloudflare.Worker<AuthApi>()(
   "AuthApi",
   {
-    assets: "./apps/auth/public",
+    assets: {
+      directory: "./apps/auth/public",
+      runWorkerFirst: ["/api/*", DocumentationPaths.llms],
+    },
     compatibility: { date: "2026-09-25", flags: ["nodejs_compat"] },
     main: import.meta.url,
     name: Stage.pipe(

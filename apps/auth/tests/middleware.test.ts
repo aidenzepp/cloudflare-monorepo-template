@@ -52,6 +52,28 @@ const makeFixture = Effect.fnUntraced(function* makeFixture(
 });
 
 test(
+  "documentation stays public during session failures and discovery follows the request origin",
+  Effect.gen(function* verifyPublicDocumentation() {
+    const app = yield* makeFixture(Effect.die(new Error("Private database diagnostic")));
+
+    for (const origin of ["http://localhost:1337", "https://preview.example.test"]) {
+      const discovery = yield* Effect.promise(() => app.handler(new Request(`${origin}/llms.txt`)));
+      expect(discovery.status).toBe(200);
+
+      const markdown = yield* Effect.promise(() => discovery.text());
+      expect(markdown).toContain(`[OpenAPI JSON](${origin}/api/openapi.json)`);
+      expect(markdown).toContain(`[Interactive API reference](${origin}/api/docs)`);
+      expect(markdown).not.toContain("Private database diagnostic");
+
+      for (const path of ["/api/openapi.json", "/api/docs"]) {
+        const reference = yield* Effect.promise(() => app.handler(new Request(`${origin}${path}`)));
+        expect(reference.status).toBe(200);
+      }
+    }
+  }).pipe(Effect.scoped),
+);
+
+test(
   "session lookup errors and defects return 503 without private diagnostics",
   Effect.gen(function* verifySessionFailures() {
     const failure = BetterAuthApiError.fromAPIError(

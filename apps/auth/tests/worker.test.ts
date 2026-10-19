@@ -9,6 +9,8 @@ import * as Cookies from "effect/http/Cookies";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
+import * as OpenApi from "effect/http-api/OpenApi";
+import { AppApi } from "@auth/app/api";
 import AuthApi from "@auth/app/worker";
 import { testMode } from "@test/config";
 
@@ -65,6 +67,55 @@ const stack = beforeAll(
 );
 
 afterAll(destroy(TestStack));
+
+test(
+  "public discovery links to application and Better Auth references on the current origin",
+  Effect.gen(function* verifyDiscovery() {
+    const outputs = yield* stack;
+    const response = yield* HttpClient.get(`${outputs.url}/llms.txt`);
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toContain("text/plain");
+
+    const markdown = yield* response.text;
+    expect(markdown).toContain("# Auth");
+    expect(markdown).toContain(`[OpenAPI JSON](${outputs.url}/api/openapi.json)`);
+    expect(markdown).toContain(`[Interactive API reference](${outputs.url}/api/docs)`);
+    expect(markdown).toContain("https://better-auth.com/docs/concepts/api");
+    expect(markdown).toContain("Better Auth endpoints are documented separately");
+    expect(markdown).not.toContain("https://auth.example.test");
+    expect(markdown).not.toContain("/api/healthz");
+    expect(markdown).not.toContain("/api/me");
+    expect(markdown).not.toContain("local-test-github-client-secret");
+    expect(markdown).not.toContain("local-test-proxy-secret-32-characters-minimum");
+  }),
+);
+
+test(
+  "public OpenAPI route exposes the application contract independently of Better Auth",
+  Effect.gen(function* verifyOpenApi() {
+    const outputs = yield* stack;
+    const response = yield* HttpClient.get(`${outputs.url}/api/openapi.json`);
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toContain("application/json");
+    expect(yield* response.text).toBe(JSON.stringify(OpenApi.fromApi(AppApi)));
+  }),
+);
+
+test(
+  "public Scalar reference embeds the application contract and bundled script",
+  Effect.gen(function* verifyScalar() {
+    const outputs = yield* stack;
+    const response = yield* HttpClient.get(`${outputs.url}/api/docs`);
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toContain("text/html");
+
+    const html = yield* response.text;
+    expect(html).toContain("Scalar.createApiReference");
+    expect(html).toContain("/api/healthz");
+    expect(html).toContain("/api/me");
+    expect(/<script[^>]+src=/u.test(html)).toBe(false);
+  }),
+);
 
 test(
   "public healthz endpoint reports liveness without a session",

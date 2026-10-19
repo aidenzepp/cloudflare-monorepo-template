@@ -4,6 +4,7 @@ import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
 import { User } from "@auth/features/auth/current-user";
 import { Authentication } from "@auth/features/auth/middleware";
+import { LlmsApi } from "@auth/features/llms/api";
 
 /**
  * Declares application endpoints that do not require an authenticated session.
@@ -27,4 +28,4 @@ export class PrivateApi extends HttpApiGroup.make("private")
 /**
  * Composes application endpoints alongside Better Auth's independently owned API.
  */
-export class AppApi extends HttpApi.make("app").add(PublicApi).add(PrivateApi) {}
+export class AppApi extends HttpApi.make("app").add(PublicApi).add(PrivateApi).add(LlmsApi) {}

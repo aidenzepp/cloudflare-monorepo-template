@@ -36,6 +36,8 @@ Use the URL printed by Alchemy and verify it with `curl`. The command selects `i
 | D1 database                                | `src/platform/database.ts`                                             |
 | Auth service                               | `src/features/auth/auth.ts`                                            |
 | Shared auth configuration                  | `src/app/config.ts`                                                    |
+| Documentation paths                        | `src/app/documentation.ts`                                             |
+| Agent discovery contract and handler       | `src/features/llms/api.ts`, `src/features/llms/handlers.ts`            |
 | Public endpoint contracts                  | `src/app/api.ts`                                                       |
 | Application API and routing                | `src/app/api.ts`, `src/app/http.ts`                                    |
 | Current user and authentication middleware | `src/features/auth/current-user.ts`, `src/features/auth/middleware.ts` |
@@ -51,6 +53,14 @@ The `@auth/*` alias follows the template's import conventions. The Better Auth i
 `PublicApi` declares public application endpoints, and `PublicLive` supplies their handlers. `HttpLive` builds that application API independently of Better Auth. Worker initialization resolves `Auth` and builds the application router once per isolate. Each request follows the tutorial's dispatch: paths equal to `AuthConfig.basePath` or beneath it go directly to Better Auth; other requests use the application router. Query strings are removed only for this path check, and Better Auth receives the original request with its cookies and query intact.
 
 The shared `AuthConfig` object supplies the base path to both Better Auth and Worker dispatch. The HTTP platform follows the existing API Worker's JSON-only pattern because Alchemy's `Http.Platform` installs a no-op filesystem; `src/platform/http.ts` documents that adaptation. Native Cloudflare telemetry carries the `healthz.get`, `auth.getSession`, and `me.get` spans.
+
+## Agent discovery and API reference
+
+Public `GET /llms.txt` provides concise auth context and links to the application OpenAPI document at `/api/openapi.json`, the bundled Scalar reference at `/api/docs`, and Better Auth's upstream documentation. It follows the API app's discovery convention: endpoint details stay in their owning specifications, and local documentation links use the current request origin. No additional hostname configuration is needed.
+
+`src/app/documentation.ts` owns the paths shared by registration and discovery. `LlmsApi` and `LlmsLive` live under `src/features/llms/`; the handler records the `llms.get` span. `HttpLive` uses Effect's native OpenAPI and Scalar layers with default font downloads disabled. The Worker routes `/api/*` and `/llms.txt` ahead of static assets, matching the API app.
+
+The generated OpenAPI document describes `AppApi`; Better Auth's independently dispatched endpoints are documented through the separate upstream links. Discovery, OpenAPI, and Scalar do not require a session. Tests in `tests/` verify anonymous access, text content type, current-origin links, the generated contract, bundled Scalar HTML, and continued documentation access when session lookup fails.
 
 `bun test apps/auth` provisions the real Worker and D1 in local emulation, checks healthz, anonymous sessions, session-cookie forwarding, protected user responses, sign-out revocation, public browser assets, and route boundaries, then destroys the test resources. Its stack and stage are separate from development state. A test-only `ConfigProvider.fromUnknown` supplies synthetic GitHub credentials, so local tests do not require real OAuth secrets or contact GitHub. The provider tests check production callback construction, cancellation, rejection of untrusted redirects, and invalid proxy profiles; a real GitHub login still requires completing the browser authorization flow.
 
