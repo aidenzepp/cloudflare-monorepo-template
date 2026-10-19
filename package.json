@@ -9,7 +9,7 @@
     "dev": "bun run alchemy dev",
     "dev:auth": "bun run alchemy dev --config ./infra/stacks/auth.ts --stage dev",
     "build": "vp build && bun run build:auth",
-    "build:auth": "bun build ./apps/auth/src/ui.ts --target browser --outdir ./apps/auth/public",
+    "build:auth": "bun build ./apps/auth/src/features/auth/ui.ts --target browser --outdir ./apps/auth/public",
     "lint": "vp lint --type-aware",
     "format": "vp fmt --check",
     "fix": "vp fmt && vp lint --fix",

@@ -1,6 +1,6 @@
 /* oxlint-disable typescript/no-non-null-assertion -- public/index.html defines these required elements before loading this module. */
 /* oxlint-disable promise/prefer-await-to-then -- Tutorial event handlers catch rejected promises; built-in try/catch is prohibited here. */
-import { authClient } from "@auth/client";
+import { authClient } from "@auth/features/auth/client";
 import * as Schema from "effect/Schema";
 
 /**
@@ -10,6 +10,15 @@ const Credentials = Schema.Struct({
   email: Schema.String,
   name: Schema.String,
   password: Schema.String,
+});
+
+/**
+ * Decodes the public user fields returned by the protected account endpoint.
+ */
+const User = Schema.Struct({
+  email: Schema.String,
+  id: Schema.String,
+  name: Schema.String,
 });
 
 /**
@@ -98,6 +107,30 @@ const signOut = async () => {
   show(error ? (error.message ?? "Sign-out failed") : "Signed out");
 };
 
+/**
+ * Calls the protected account endpoint using the browser's session cookie.
+ *
+ * @returns Completion after displaying the user, sign-in instruction, or failure.
+ */
+const readMe = async () => {
+  const response = await fetch("/api/me");
+
+  if (response.status === 401) {
+    show("Sign in first.");
+
+    return;
+  }
+
+  if (!response.ok) {
+    show("Unable to read your account.");
+
+    return;
+  }
+
+  const user = Schema.decodeUnknownSync(User)(await response.json());
+  show(`API user: ${user.email}`);
+};
+
 document.querySelector("#sign-up")!.addEventListener("click", () => {
   void signUp().catch(() => {
     show("Unable to reach the server.");
@@ -119,6 +152,12 @@ document.querySelector("#session")!.addEventListener("click", () => {
 
 document.querySelector("#sign-out")!.addEventListener("click", () => {
   void signOut().catch(() => {
+    show("Unable to reach the server.");
+  });
+});
+
+document.querySelector("#me")!.addEventListener("click", () => {
+  void readMe().catch(() => {
     show("Unable to reach the server.");
   });
 });

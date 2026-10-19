@@ -4,6 +4,8 @@ import * as Path from "effect/Path";
 import * as Etag from "effect/http/Etag";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import { AppApi } from "@auth/app/api";
+import { CurrentUser } from "@auth/features/auth/current-user";
+import { Authentication } from "@auth/features/auth/middleware";
 import { HttpPlatformStub } from "@auth/platform/http";
 
 /**
@@ -18,6 +20,13 @@ const PublicLive = HttpApiBuilder.group(AppApi, "public", (handlers) =>
 );
 
 /**
+ * Returns the user supplied by authentication without parsing session cookies.
+ */
+const PrivateLive = HttpApiBuilder.group(AppApi, "private", (handlers) =>
+  handlers.handle("me", () => CurrentUser.pipe(Effect.withSpan("me.get"))),
+);
+
+/**
  * Builds the application API independently of Better Auth's HTTP endpoints.
  * The Worker dispatches auth requests before entering this router.
  *
@@ -25,6 +34,7 @@ const PublicLive = HttpApiBuilder.group(AppApi, "public", (handlers) =>
  * @see {@link HttpPlatformStub} for the pinned-version platform adaptation.
  */
 export const HttpLive = HttpApiBuilder.layer(AppApi).pipe(
-  Layer.provide(PublicLive),
+  Layer.provide(Layer.mergeAll(PublicLive, PrivateLive)),
+  Layer.provide(Authentication.layer),
   Layer.provide([Etag.layer, HttpPlatformStub, Path.layer]),
 );

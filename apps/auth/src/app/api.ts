@@ -2,6 +2,8 @@ import * as Schema from "effect/Schema";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint";
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup";
+import { User } from "@auth/features/auth/current-user";
+import { Authentication } from "@auth/features/auth/middleware";
 
 /**
  * Declares application endpoints that do not require an authenticated session.
@@ -16,6 +18,13 @@ export class PublicApi extends HttpApiGroup.make("public").add(
 ) {}
 
 /**
+ * Requires a session before exposing the current user's application profile.
+ */
+export class PrivateApi extends HttpApiGroup.make("private")
+  .add(HttpApiEndpoint.get("me", "/api/me", { success: User }))
+  .middleware(Authentication) {}
+
+/**
  * Composes application endpoints alongside Better Auth's independently owned API.
  */
-export class AppApi extends HttpApi.make("app").add(PublicApi) {}
+export class AppApi extends HttpApi.make("app").add(PublicApi).add(PrivateApi) {}

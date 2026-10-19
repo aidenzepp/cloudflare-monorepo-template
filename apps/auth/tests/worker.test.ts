@@ -77,6 +77,23 @@ test(
 );
 
 test(
+  "private account endpoint requires a session while public routes stay accessible",
+  Effect.gen(function* verifyAnonymousBoundary() {
+    const outputs = yield* stack;
+    const response = yield* HttpClient.get(`${outputs.url}/api/me`);
+    expect(response.status).toBe(401);
+    expect(yield* response.json).toEqual({ _tag: "Unauthorized" });
+
+    const health = yield* HttpClient.get(`${outputs.url}/api/healthz`);
+    expect(health.status).toBe(200);
+
+    const session = yield* HttpClient.get(`${outputs.url}/api/auth/get-session`);
+    expect(session.status).toBe(200);
+    expect(yield* session.json).toBeNull();
+  }),
+);
+
+test(
   "auth POST responses preserve the session cookie for subsequent requests",
   Effect.gen(function* verifySessionCookies() {
     const outputs = yield* stack;
@@ -98,6 +115,28 @@ test(
     });
     expect(session.status).toBe(200);
     expect(yield* session.json).toMatchObject({ user: { email: "route-test@example.com" } });
+
+    const me = yield* HttpClient.get(`${outputs.url}/api/me`, { headers: { cookie } });
+    expect(me.status).toBe(200);
+
+    const body = yield* me.json;
+    const user = yield* Schema.decodeUnknownEffect(
+      Schema.Struct({ email: Schema.String, id: Schema.NonEmptyString, name: Schema.String }),
+    )(body);
+    expect(body).toEqual({
+      email: "route-test@example.com",
+      id: user.id,
+      name: "Route Test",
+    });
+
+    const signedOut = yield* HttpClient.post(`${outputs.url}/api/auth/sign-out`, {
+      body: HttpBody.jsonUnsafe({}),
+      headers: { cookie, origin: outputs.url },
+    });
+    expect(signedOut.status).toBe(200);
+
+    const revoked = yield* HttpClient.get(`${outputs.url}/api/me`, { headers: { cookie } });
+    expect(revoked.status).toBe(401);
   }),
 );
 
