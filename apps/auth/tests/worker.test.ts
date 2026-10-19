@@ -6,6 +6,7 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Cookies from "effect/http/Cookies";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
 import AuthApi from "@auth/app/worker";
@@ -27,7 +28,8 @@ const { test, beforeAll, afterAll, deploy, destroy } = Test.make({
 });
 
 /**
- * Isolates test resources from the auth application's persistent development state.
+ * Isolates test resources and uses synthetic OAuth credentials for local tests.
+ * No test exchanges an authorization code or contacts GitHub.
  */
 const TestStack = Alchemy.Stack(
   "cloudflare-monorepo-template-auth-tests",
@@ -36,7 +38,15 @@ const TestStack = Alchemy.Stack(
     const api = yield* AuthApi;
 
     return { url: api.url };
-  }),
+  }).pipe(
+    Effect.provideService(
+      ConfigProvider.ConfigProvider,
+      ConfigProvider.fromUnknown({
+        GITHUB_CLIENT_ID: "local-test-github-client-id",
+        GITHUB_CLIENT_SECRET: "local-test-github-client-secret",
+      }),
+    ),
+  ),
 );
 
 /**
@@ -177,5 +187,49 @@ test(
 
     const unsupported = yield* HttpClient.post(`${outputs.url}/api/healthz`);
     expect(unsupported.status).toBe(404);
+  }),
+);
+
+test(
+  "GitHub authorization preserves state and handles cancellation without contacting GitHub",
+  Effect.gen(function* verifyGitHubAuthorization() {
+    const outputs = yield* stack;
+    const response = yield* HttpClient.post(`${outputs.url}/api/auth/sign-in/social`, {
+      body: HttpBody.jsonUnsafe({ callbackURL: "/", provider: "github" }),
+      headers: { origin: outputs.url },
+    });
+    expect(response.status).toBe(200);
+
+    const body = yield* Schema.decodeUnknownEffect(
+      Schema.Struct({ redirect: Schema.Boolean, url: Schema.String }),
+    )(yield* response.json);
+    const url = new URL(body.url);
+    expect(body.redirect).toBe(true);
+    expect(url.origin).toBe("https://github.com");
+    expect(url.pathname).toBe("/login/oauth/authorize");
+    expect(url.searchParams.get("client_id")).toBe("local-test-github-client-id");
+    expect(url.searchParams.get("redirect_uri")).toBe(`${outputs.url}/api/auth/callback/github`);
+    expect(url.searchParams.get("state")).toBeTruthy();
+    expect(body.url).not.toContain("local-test-github-client-secret");
+
+    const cookie = Cookies.toCookieHeader(response.cookies);
+    expect(cookie).not.toBe("");
+
+    const callback = new URL(`${outputs.url}/api/auth/callback/github`);
+    callback.searchParams.set("error", "access_denied");
+    callback.searchParams.set("state", url.searchParams.get("state") ?? "");
+
+    const cancelled = yield* HttpClient.get(callback.toString(), { headers: { cookie } }).pipe(
+      Effect.provideService(FetchHttpClient.RequestInit, { redirect: "manual" }),
+    );
+    expect(cancelled.status).toBe(302);
+
+    const errorPage = new URL(cancelled.headers.location ?? "", outputs.url);
+    expect(errorPage.origin).toBe(outputs.url);
+    expect(errorPage.pathname).toBe("/api/auth/error");
+    expect(errorPage.searchParams.get("error")).toBe("access_denied");
+
+    const me = yield* HttpClient.get(`${outputs.url}/api/me`, { headers: { cookie } });
+    expect(me.status).toBe(401);
   }),
 );

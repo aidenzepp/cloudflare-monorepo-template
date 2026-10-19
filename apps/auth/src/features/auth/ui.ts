@@ -161,3 +161,25 @@ document.querySelector("#me")!.addEventListener("click", () => {
     show("Unable to reach the server.");
   });
 });
+
+/**
+ * Starts GitHub authorization and returns to this page after sign-in.
+ *
+ * @returns Completion after redirecting or displaying Better Auth's error.
+ */
+const signInWithGitHub = async () => {
+  const { error } = await authClient.signIn.social({
+    callbackURL: "/",
+    provider: "github",
+  });
+
+  if (error) {
+    show(error.message ?? "GitHub sign-in failed");
+  }
+};
+
+document.querySelector("#github")!.addEventListener("click", () => {
+  void signInWithGitHub().catch(() => {
+    show("Unable to reach the server.");
+  });
+});
