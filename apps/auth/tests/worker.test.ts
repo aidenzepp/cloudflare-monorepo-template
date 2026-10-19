@@ -5,6 +5,8 @@ import * as Test from "alchemy/Test/Bun";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as Cookies from "effect/http/Cookies";
+import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
 import AuthApi from "@auth/app/worker";
 import { testMode } from "@test/config";
@@ -44,7 +46,7 @@ const stack = beforeAll(
   Effect.gen(function* prepareAuthWorker() {
     const outputs = yield* deploy(TestStack);
     const url = yield* Schema.decodeUnknownEffect(Schema.String)(outputs.url);
-    yield* Test.getWhenReady(url);
+    yield* Test.getWhenReady(`${url}/api/healthz`);
 
     return { url };
   }),
@@ -53,11 +55,70 @@ const stack = beforeAll(
 afterAll(destroy(TestStack));
 
 test(
-  "auth Worker starts with its D1-backed service and returns Ready",
+  "public healthz endpoint reports liveness without a session",
   Effect.gen(function* verifyAuthWorker() {
     const outputs = yield* stack;
-    const response = yield* HttpClient.get(outputs.url);
+    const response = yield* HttpClient.get(`${outputs.url}/api/healthz?probe=local`);
     expect(response.status).toBe(200);
-    expect(yield* response.text).toBe("Ready");
+    expect(yield* response.json).toEqual({ ok: true });
+  }),
+);
+
+test(
+  "anonymous session requests reach Better Auth with query parameters intact",
+  Effect.gen(function* verifyAnonymousSession() {
+    const outputs = yield* stack;
+    const response = yield* HttpClient.get(
+      `${outputs.url}/api/auth/get-session?disableCookieCache=true`,
+    );
+    expect(response.status).toBe(200);
+    expect(yield* response.json).toBeNull();
+  }),
+);
+
+test(
+  "auth POST responses preserve the session cookie for subsequent requests",
+  Effect.gen(function* verifySessionCookies() {
+    const outputs = yield* stack;
+    const response = yield* HttpClient.post(`${outputs.url}/api/auth/sign-up/email`, {
+      body: HttpBody.jsonUnsafe({
+        email: "route-test@example.com",
+        name: "Route Test",
+        password: "local-test-password-123",
+      }),
+      headers: { origin: outputs.url },
+    });
+    expect(response.status).toBe(200);
+
+    const cookie = Cookies.toCookieHeader(response.cookies);
+    expect(cookie).toContain("better-auth.session_token=");
+
+    const session = yield* HttpClient.get(`${outputs.url}/api/auth/get-session`, {
+      headers: { cookie },
+    });
+    expect(session.status).toBe(200);
+    expect(yield* session.json).toMatchObject({ user: { email: "route-test@example.com" } });
+  }),
+);
+
+test(
+  "unknown paths and adjacent auth prefixes return 404",
+  Effect.gen(function* verifyRouteBoundaries() {
+    const outputs = yield* stack;
+
+    for (const path of [
+      "/",
+      "/api/health",
+      "/api/missing",
+      "/api/authentic/get-session",
+      "/api/auth?probe=local",
+      "/api/auth/",
+    ]) {
+      const response = yield* HttpClient.get(`${outputs.url}${path}`);
+      expect(response.status).toBe(404);
+    }
+
+    const unsupported = yield* HttpClient.post(`${outputs.url}/api/healthz`);
+    expect(unsupported.status).toBe(404);
   }),
 );
