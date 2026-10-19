@@ -1,0 +1,5 @@
+{
+  "name": "@template/auth",
+  "private": true,
+  "type": "module"
+}

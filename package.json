@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun run alchemy dev",
+    "dev:auth": "bun run alchemy dev --config ./infra/stacks/auth.ts --stage dev",
     "build": "vp build",
     "lint": "vp lint --type-aware",
     "format": "vp fmt --check",
@@ -22,8 +23,11 @@
     "alchemy": "bun --tsconfig-override ./tsconfig.json ./node_modules/alchemy/bin/alchemy.js"
   },
   "dependencies": {
+    "@alchemy.run/better-auth": "2.0.0-beta.81",
     "alchemy": "2.0.0-beta.81",
-    "effect": "4.0.1"
+    "better-auth": "1.7.5",
+    "effect": "4.0.1",
+    "kysely": "0.29.4"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261005.1",

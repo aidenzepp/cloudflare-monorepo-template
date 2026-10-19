@@ -4,7 +4,7 @@ This guide is the starting point for humans and agents working in the template. 
 
 ## What you are looking at
 
-This is a Bun monorepo centered on an Effect HTTP API hosted in an Alchemy Cloudflare Worker, with a replaceable frontend scaffold in `apps/web`. The root application stack provisions that Worker and optional GitHub preview comments. Database, authentication, and application storage are deliberate future choices; none is installed as an application feature. Preserve the versions pinned in [package.json](../package.json) and the lockfile.
+This is a Bun monorepo centered on an Effect HTTP API hosted in an Alchemy Cloudflare Worker, with a replaceable frontend scaffold in `apps/web`. The root application stack provisions that Worker and optional GitHub preview comments. A separate [auth application](../apps/auth/README.md) provides a Better Auth service with its own Worker, D1 database, and local-state stack; run it with `bun run dev:auth`. Application storage remains a future choice. Preserve the versions pinned in [package.json](../package.json) and the lockfile.
 
 The diagram below describes the current runtime wiring, including placeholder frontend assets; it does not prescribe the future frontend hosting or rendering model.
 
