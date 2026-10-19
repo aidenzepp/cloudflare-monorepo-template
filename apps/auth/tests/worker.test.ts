@@ -102,12 +102,30 @@ test(
 );
 
 test(
+  "auth Worker serves the public sign-in form and browser bundle",
+  Effect.gen(function* verifySignInAssets() {
+    const outputs = yield* stack;
+    const page = yield* HttpClient.get(`${outputs.url}/`);
+    expect(page.status).toBe(200);
+    expect(page.headers["content-type"]).toContain("text/html");
+
+    const html = yield* page.text;
+    expect(html).toContain('id="auth-form"');
+    expect(html).toContain('src="/ui.js"');
+
+    const script = yield* HttpClient.get(`${outputs.url}/ui.js`);
+    expect(script.status).toBe(200);
+    expect(script.headers["content-type"]).toContain("javascript");
+    expect(yield* script.text).toContain("sign-up");
+  }),
+);
+
+test(
   "unknown paths and adjacent auth prefixes return 404",
   Effect.gen(function* verifyRouteBoundaries() {
     const outputs = yield* stack;
 
     for (const path of [
-      "/",
       "/api/health",
       "/api/missing",
       "/api/authentic/get-session",

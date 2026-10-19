@@ -1,26 +1,33 @@
 # Auth
 
-A standalone authentication application with an `AuthApi` Worker, D1 `AuthDb`, and an Effect `Auth` service with email/password enabled. Better Auth handles `/api/auth` and its descendants; Effect's schema-backed HTTP API serves the public `GET /api/healthz` endpoint.
+A standalone authentication application with an `AuthApi` Worker, D1 `AuthDb`, and an Effect `Auth` service with email/password enabled. Better Auth handles `/api/auth` and its descendants; Effect's schema-backed HTTP API serves the public `GET /api/healthz` endpoint. The same Worker serves a browser form for creating accounts, signing in, reading sessions, and signing out.
 
 Run from the repository root:
 
 ```sh
+bun run build:auth
 bun run dev:auth
 ```
+
+Open the printed URL to use the form. Create an account and read the session, sign out, try an incorrect password, and then sign in with the correct password. The page and auth endpoints share an origin, so the browser sends session cookies automatically.
+
+`bun run build:auth` follows the tutorial's browser-target Bun build and writes `public/ui.js`. Rebuild after changing `src/client.ts` or `src/ui.ts`; the generated bundle is ignored by Git. The root `bun run build` also builds these assets before local Worker tests. The browser client imports Better Auth's browser client only, not the server Auth service or its database configuration.
 
 Use the URL printed by Alchemy and verify it with `curl`. The command selects `infra/stacks/auth.ts` and stage `dev`. The stack name derives from the shared project identity as `${Project.stackName}-auth`. This stack uses `Alchemy.localState()`; preserve `.alchemy/` to retain resource identities and the signing secret. It is separate from the root API stack and its deployment workflow.
 
 `GET /api/healthz` returns `{"ok":true}` without requiring a session or querying storage. It reports liveness, not database readiness. `GET /api/auth/get-session` returns `null` for an anonymous request; Better Auth retains its own error responses and session cookies.
 
-| Responsibility              | Location                            |
-| --------------------------- | ----------------------------------- |
-| D1 database                 | `src/platform/database.ts`          |
-| Auth service                | `src/features/auth/auth.ts`         |
-| Shared auth configuration   | `src/app/config.ts`                 |
-| Public endpoint contracts   | `src/app/api.ts`                    |
-| Application API and routing | `src/app/api.ts`, `src/app/http.ts` |
-| Worker assembly             | `src/app/worker.ts`                 |
-| Infrastructure stack        | `../../infra/stacks/auth.ts`        |
+| Responsibility                       | Location                            |
+| ------------------------------------ | ----------------------------------- |
+| D1 database                          | `src/platform/database.ts`          |
+| Auth service                         | `src/features/auth/auth.ts`         |
+| Shared auth configuration            | `src/app/config.ts`                 |
+| Public endpoint contracts            | `src/app/api.ts`                    |
+| Application API and routing          | `src/app/api.ts`, `src/app/http.ts` |
+| Worker assembly                      | `src/app/worker.ts`                 |
+| Browser auth client and form actions | `src/client.ts`, `src/ui.ts`        |
+| Public sign-in page                  | `public/index.html`                 |
+| Infrastructure stack                 | `../../infra/stacks/auth.ts`        |
 
 The `@auth/*` alias follows the template's import conventions. The Better Auth integration matches the pinned Alchemy release, and the Worker compatibility date matches the template's local workerd support. Alchemy owns the D1 binding, signing secret, and schema migrations; no custom adapter or auth tables are needed.
 
@@ -28,6 +35,8 @@ The `@auth/*` alias follows the template's import conventions. The Better Auth i
 
 The shared `AuthConfig` object supplies the base path to both Better Auth and Worker dispatch. The HTTP platform follows the existing API Worker's JSON-only pattern because Alchemy's `Http.Platform` installs a no-op filesystem; `src/platform/http.ts` documents that adaptation. Native Cloudflare telemetry carries the `healthz.get` span.
 
-`bun test apps/auth` provisions the real Worker and D1 in local emulation, checks healthz, anonymous sessions, session-cookie forwarding, and route boundaries, then destroys the test resources. Its stack and stage are separate from development state.
+`bun test apps/auth` provisions the real Worker and D1 in local emulation, checks healthz, anonymous sessions, session-cookie forwarding, public browser assets, and route boundaries, then destroys the test resources. Its stack and stage are separate from development state.
 
-Based on [Alchemy's Better Auth guide, Part 1](https://alchemy.run/better-auth/tutorial/part-1/) and [Part 2](https://alchemy.run/better-auth/tutorial/part-2/).
+The form and actions follow the tutorial. Page titles use the reusable app name, source imports use the template's aliases, and form values pass through `Schema` to meet lint requirements. The tutorial's required DOM assertions and rejected-promise handlers have documented, file-local lint exceptions; no global lint rules change.
+
+Based on [Alchemy's Better Auth guide, Part 1](https://alchemy.run/better-auth/tutorial/part-1/), [Part 2](https://alchemy.run/better-auth/tutorial/part-2/), and [Part 3](https://alchemy.run/better-auth/tutorial/part-3/).

@@ -22,6 +22,7 @@ import { AuthDb } from "@auth/platform/database";
 export default class AuthApi extends Cloudflare.Worker<AuthApi>()(
   "AuthApi",
   {
+    assets: "./apps/auth/public",
     compatibility: { date: "2026-09-25", flags: ["nodejs_compat"] },
     main: import.meta.url,
   },
