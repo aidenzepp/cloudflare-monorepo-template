@@ -7,7 +7,8 @@
   "type": "module",
   "scripts": {
     "dev": "bun run alchemy dev",
-    "dev:auth": "bun run alchemy dev --config ./infra/stacks/auth.ts --stage dev",
+    "dev:auth": "bun run build:auth && bun run alchemy dev --config ./infra/stacks/auth.ts --stage dev",
+    "deploy:auth": "bun run build:auth && bun run alchemy deploy --config ./infra/stacks/auth.ts --stage prod",
     "build": "vp build && bun run build:auth",
     "build:auth": "bun build ./apps/auth/src/features/auth/ui.ts --target browser --outdir ./apps/auth/public",
     "lint": "vp lint --type-aware",

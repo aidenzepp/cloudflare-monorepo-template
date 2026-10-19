@@ -42,6 +42,8 @@ const TestStack = Alchemy.Stack(
     Effect.provideService(
       ConfigProvider.ConfigProvider,
       ConfigProvider.fromUnknown({
+        BETTER_AUTH_OAUTH_PROXY_SECRET: "local-test-proxy-secret-32-characters-minimum",
+        BETTER_AUTH_PRODUCTION_URL: "https://auth.example.test",
         GITHUB_CLIENT_ID: "local-test-github-client-id",
         GITHUB_CLIENT_SECRET: "local-test-github-client-secret",
       }),
@@ -208,9 +210,12 @@ test(
     expect(url.origin).toBe("https://github.com");
     expect(url.pathname).toBe("/login/oauth/authorize");
     expect(url.searchParams.get("client_id")).toBe("local-test-github-client-id");
-    expect(url.searchParams.get("redirect_uri")).toBe(`${outputs.url}/api/auth/callback/github`);
+    expect(url.searchParams.get("redirect_uri")).toBe(
+      "https://auth.example.test/api/auth/callback/github",
+    );
     expect(url.searchParams.get("state")).toBeTruthy();
     expect(body.url).not.toContain("local-test-github-client-secret");
+    expect(body.url).not.toContain("local-test-proxy-secret-32-characters-minimum");
 
     const cookie = Cookies.toCookieHeader(response.cookies);
     expect(cookie).not.toBe("");
@@ -230,6 +235,33 @@ test(
     expect(errorPage.searchParams.get("error")).toBe("access_denied");
 
     const me = yield* HttpClient.get(`${outputs.url}/api/me`, { headers: { cookie } });
+    expect(me.status).toBe(401);
+  }),
+);
+
+test(
+  "OAuth proxy rejects untrusted callbacks and invalid profile payloads",
+  Effect.gen(function* verifyProxyBoundaries() {
+    const outputs = yield* stack;
+    const untrusted = yield* HttpClient.post(`${outputs.url}/api/auth/sign-in/social`, {
+      body: HttpBody.jsonUnsafe({
+        callbackURL: "https://untrusted.example/account",
+        provider: "github",
+      }),
+      headers: { origin: outputs.url },
+    });
+    expect(untrusted.status).toBe(403);
+
+    const invalid = yield* HttpClient.get(
+      `${outputs.url}/api/auth/callback/github/oauth-proxy?callbackURL=/&profile=invalid`,
+    ).pipe(Effect.provideService(FetchHttpClient.RequestInit, { redirect: "manual" }));
+    expect(invalid.status).toBe(302);
+
+    const errorURL = new URL(invalid.headers.location ?? "", outputs.url);
+    expect(errorURL.origin).toBe(outputs.url);
+    expect(errorURL.searchParams.get("error")).toBe("invalid_profile");
+
+    const me = yield* HttpClient.get(`${outputs.url}/api/me`);
     expect(me.status).toBe(401);
   }),
 );
