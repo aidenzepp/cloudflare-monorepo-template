@@ -61,6 +61,7 @@ const makeFixture = Effect.fnUntraced(function* makeFixture() {
   const calls = yield* Ref.make(0);
   const entries: Logger.Options<unknown>[] = [];
   const logger = Logger.make((options) => entries.push(options));
+
   const handlers = HttpApiBuilder.group(FixtureApi, "fixture", (group) =>
     group
       .handle("input", () => Ref.update(calls, (count) => count + 1).pipe(Effect.as("accepted")))
@@ -70,6 +71,7 @@ const makeFixture = Effect.fnUntraced(function* makeFixture() {
       )
       .handle("defect", () => Effect.die(new Error("Private diagnostic must not reach callers"))),
   );
+
   const app = yield* Effect.acquireRelease(
     Effect.sync(() =>
       HttpRouter.toWebHandler(
@@ -94,6 +96,7 @@ test(
   Effect.gen(function* verifyRequests() {
     const { app, calls } = yield* makeFixture();
     const validId = "123e4567-e89b-42d3-a456-426614174000";
+
     const cases = [
       { body: '{"name":"valid"}', count: "1", id: "abc", mode: "active", path: ["id"] },
       { body: '{"name":"valid"}', count: "1", id: validId, mode: "invalid", path: ["x-mode"] },
@@ -113,6 +116,7 @@ test(
           }),
         ),
       );
+
       expect(response.status).toBe(400);
       expect(response.headers.get("content-type")).toContain("application/json");
 
@@ -135,6 +139,7 @@ test(
         }),
       ),
     );
+
     expect(response.status).toBe(200);
     expect(yield* Effect.tryPromise(() => response.json())).toBe("accepted");
     expect(yield* Ref.get(calls)).toBe(1);
@@ -145,6 +150,7 @@ test(
   "custom schema messages reach callers unchanged with their field paths",
   Effect.gen(function* verifyCustomMessages() {
     const { app } = yield* makeFixture();
+
     const cases = [
       { body: '{"name":"ab"}', message: "Enter a name with at least 3 characters." },
       { body: '{"name":123}', message: "Name must be text." },
@@ -161,6 +167,7 @@ test(
           }),
         ),
       );
+
       expect(response.status).toBe(400);
 
       const body = yield* Effect.tryPromise(() => response.json());
@@ -179,6 +186,7 @@ test(
       const response = yield* Effect.tryPromise(() =>
         app.handler(new Request(`http://localhost${path}`)),
       );
+
       expect(response.status).toBe(500);
 
       const text = yield* Effect.tryPromise(() => response.text());

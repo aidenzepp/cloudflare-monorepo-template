@@ -67,6 +67,7 @@ const requireBucketDestroyPolicy = {
         }
 
         const [, options] = node.arguments;
+
         const hasPolicy =
           options?.type === "ObjectExpression" &&
           options.properties?.some(

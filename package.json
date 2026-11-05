@@ -8,11 +8,8 @@
   "scripts": {
     "dev": "bun run alchemy dev",
     "build": "vp build",
-    "lint": "vp lint --type-aware",
-    "format": "vp fmt --check",
     "fix": "vp fmt && vp lint --fix",
-    "typecheck": "tsc --noEmit",
-    "check": "bun run format && bun run lint && bun run typecheck",
+    "check": "vp check --deny-warnings",
     "test": "bun test apps infra",
     "test:integration": "bun test test/integration.test.ts",
     "infra:plan": "bun run build && bun run alchemy plan --stage dev",

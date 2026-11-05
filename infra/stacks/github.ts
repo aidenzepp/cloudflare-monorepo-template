@@ -23,6 +23,7 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* provisionCiCredentials() {
     const { accountId } = yield* yield* Cloudflare.CloudflareEnvironment;
+
     const apiToken = yield* Cloudflare.ApiToken.AccountApiToken("CIToken", {
       accountId,
       policies: [

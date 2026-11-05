@@ -15,6 +15,7 @@ const program = Effect.gen(function* emitDeploymentStage() {
   const mode = yield* Schema.decodeUnknownEffect(Schema.Literals(["deploy", "cleanup"]))(
     process.argv[2],
   );
+
   const stage = yield* deploymentStage(ConfigProvider.fromEnv());
 
   if (mode === "cleanup") {

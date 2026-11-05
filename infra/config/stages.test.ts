@@ -61,6 +61,7 @@ test(
       const error = yield* deploymentStage(
         ConfigProvider.fromUnknown({ GITHUB_EVENT_NAME: event, PULL_REQUEST: number }),
       ).pipe(Effect.flip);
+
       expect(error._tag).toBe("ConfigError");
     }
   }),
@@ -137,13 +138,16 @@ test(
         yield* PreviewPullRequest.parse(ConfigProvider.fromUnknown({ PULL_REQUEST: value })),
       ).toBeUndefined();
     }
+
     expect(
       yield* PreviewPullRequest.parse(ConfigProvider.fromUnknown({ PULL_REQUEST: "42" })),
     ).toBe(42);
+
     for (const value of ["0", "-1", "1.5", "9007199254740992", "abc", " "]) {
       const error = yield* PreviewPullRequest.parse(
         ConfigProvider.fromUnknown({ PULL_REQUEST: value }),
       ).pipe(Effect.flip);
+
       expect(error._tag).toBe("ConfigError");
     }
   }),
@@ -160,6 +164,7 @@ test(
       ).toBe(stage);
       expect(yield* Schema.decodeUnknownEffect(IntegrationStage)(stage)).toBe(stage);
     }
+
     for (const stage of [
       undefined,
       "",
@@ -177,11 +182,14 @@ test(
       const error = yield* IntegrationTestStage.parse(
         ConfigProvider.fromUnknown({ ALCHEMY_TEST_STAGE: stage }),
       ).pipe(Effect.flip);
+
       expect(error._tag).toBe("ConfigError");
     }
+
     const error = yield* IntegrationTestStage.parse(
       ConfigProvider.fromUnknown({ ALCHEMY_STAGE: "test-123" }),
     ).pipe(Effect.flip);
+
     expect(error._tag).toBe("ConfigError");
   }),
 );

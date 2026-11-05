@@ -20,13 +20,15 @@ const effectLogStatement = {
 
 export default defineConfig({
   fmt: {
-    ignorePatterns: [".agents/**", "bun.lock"],
+    ignorePatterns: [".agents/**", ".claude/**", ".worktrees/**", "bun.lock", "work/**"],
     jsdoc: { commentLineStrategy: "multiline", lineWrappingStyle: "balance" },
   },
   lint: {
     extends: [core, antiSlop],
-    ignorePatterns: ["dist/**", ".agents/**"],
+    ignorePatterns: [".agents/**", ".worktrees/**", "dist/**", "work/**"],
     jsPlugins: ["./tools/lint-plugin.mjs", "@stylistic/eslint-plugin"],
+    // Run type-aware rules and the TypeScript check inside `vp check`.
+    options: { typeAware: true, typeCheck: true },
     // Keep application and infrastructure imports stable when files move.
     // Node-loaded lint plugins retain relative .mjs imports because Node does not use TS paths.
     // https://oxc.rs/docs/guide/usage/linter/rules/eslint/no-restricted-imports
