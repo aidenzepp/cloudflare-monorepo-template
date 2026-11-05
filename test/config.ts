@@ -8,7 +8,7 @@ import { IntegrationStage } from "@infra/config/stages";
  * No user-name fallback can silently reuse another run's resources. Both deploy
  * and destroy receive this same parsed value through the test harness.
  *
- * @see https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.81/alchemy/src/Test/Core.ts
+ * @see https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.85/packages/alchemy-test/src/Core.ts
  */
 export const IntegrationTestStage = Config.schema(IntegrationStage, "ALCHEMY_TEST_STAGE");
 
@@ -20,7 +20,7 @@ export const IntegrationTestStage = Config.schema(IntegrationStage, "ALCHEMY_TES
  *
  * @param dev Whether this suite must use local emulation rather than cloud providers.
  * @returns Configuration accepting an absent or matching override and rejecting conflicts.
- * @see https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.81/alchemy/src/Test/Core.ts
+ * @see https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.85/packages/alchemy-test/src/Core.ts
  */
 export const testMode = (dev: boolean) =>
   Config.Boolean("ALCHEMY_TEST_DEV").pipe(

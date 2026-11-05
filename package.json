@@ -22,24 +22,27 @@
     "alchemy": "bun --tsconfig-override ./tsconfig.json ./node_modules/alchemy/bin/alchemy.js"
   },
   "dependencies": {
-    "alchemy": "2.0.0-beta.81",
-    "effect": "4.0.1"
+    "@alchemy.run/cloudflare": "2.0.0-beta.85",
+    "@alchemy.run/github": "2.0.0-beta.85",
+    "alchemy": "2.0.0-beta.85",
+    "effect": "4.1.2"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261005.1",
-    "@effect/platform-bun": "4.0.1",
-    "@effect/platform-node": "4.0.1",
+    "@alchemy.run/test": "2.0.0-beta.85",
+    "@cloudflare/workers-types": "5.20261104.1",
+    "@effect/platform-bun": "4.1.2",
+    "@effect/platform-node": "4.1.2",
     "@stylistic/eslint-plugin": "5.10.0",
-    "@types/bun": "1.4.2",
-    "@types/node": "26.6.4",
+    "@types/bun": "1.4.4",
+    "@types/node": "26.6.6",
     "typescript": "7.0.2",
-    "ultracite": "7.12.0",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.0.0",
-    "vite-plus": "1.0.0",
-    "wrangler": "4.147.0"
+    "ultracite": "8.1.1",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.0",
+    "vite-plus": "1.5.0",
+    "wrangler": "4.158.0"
   },
   "overrides": {
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.0.0"
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.5.0"
   },
   "packageManager": "bun@1.4.2"
 }

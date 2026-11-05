@@ -1,4 +1,4 @@
-import * as Cloudflare from "alchemy/Cloudflare";
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -12,10 +12,13 @@ import { DocumentationPaths } from "@api/app/documentation";
  * Supplies the JSON-only platform stub used by Alchemy's HTTP API guide.
  * This JSON API does not use Effect filesystem response helpers; Cloudflare assets
  * remain available through the Worker assets binding.
- * Effect 4.0.1 also requires platform and compression fields; these match the
- * stub in Alchemy 2.0.0-beta.81's Cloudflare/StateStore/Api.ts.
+ * Alchemy 2.0.0-beta.85 exports this stub only inside `Http.Platform`, which also
+ * provides a no-op FileSystem, and Effect 4.1.2's `HttpPlatform.layer` requires a
+ * FileSystem. Neither fits this Worker without adding a filesystem, so the stub
+ * stays local; its fields match the stub in Alchemy's `Http.ts`.
  *
  * @see https://alchemy.run/cloudflare/apis/effect-http-api/#3c-return-fetch
+ * @see https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.85/packages/alchemy/src/Http.ts
  */
 export const HttpPlatformStub = Layer.succeed(HttpPlatform.HttpPlatform, {
   compression: {

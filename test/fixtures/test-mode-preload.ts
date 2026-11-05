@@ -15,4 +15,4 @@ const interceptSetup = (options: { dev?: boolean }) => {
   return Effect.runSync(Effect.die("Test setup intercepted before provisioning."));
 };
 
-await mock.module("alchemy/Test/Bun", () => ({ make: interceptSetup }));
+await mock.module("@alchemy.run/test/Bun", () => ({ make: interceptSetup }));

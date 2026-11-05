@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import * as Alchemy from "alchemy";
-import * as Cloudflare from "alchemy/Cloudflare";
-import * as Test from "alchemy/Test/Bun";
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Test from "@alchemy.run/test/Bun";
 import * as Effect from "effect/Effect";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as OpenApi from "effect/http-api/OpenApi";
@@ -21,7 +21,7 @@ const dev = Effect.runSync(testMode(true).parse(ConfigProvider.fromEnv()));
  * and stage keep test cleanup separate from application development resources.
  *
  * @see https://alchemy.run/cloudflare/tutorial/part-3/
- * @see https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.81/alchemy/src/Test/Core.ts
+ * @see https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.85/packages/alchemy-test/src/Core.ts
  */
 const { test, beforeAll, afterAll, deploy, destroy } = Test.make({
   dev,
@@ -48,7 +48,7 @@ const TestStack = Alchemy.Stack(
  * A resource URL can resolve before cold request startup finishes; readiness
  * belongs in setup so startup does not consume the first assertion's timeout.
  *
- * @see https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.81/alchemy/src/Test/Http.ts
+ * @see https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.85/packages/alchemy-test/src/Http.ts
  */
 const stack = beforeAll(
   Effect.gen(function* prepareWorker() {
