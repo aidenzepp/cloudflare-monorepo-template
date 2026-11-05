@@ -46,12 +46,13 @@ const renderValidationFailure = Effect.fnUntraced(function* renderValidationFail
 
 /**
  * Gives every router request the same schema-validation response boundary.
- * HttpApiBuilder in Effect 4.0.1 promotes schema failures to defects; catch only
- * that recognized defect here. Body and ResponseHeaders denote response encoding
- * failures and remain server errors. Other defects retain their original handling.
+ * HttpApiBuilder in Effect 4.1.2 still promotes schema failures to defects
+ * (payload-too-large still renders 413); catch only that recognized defect here.
+ * Body and ResponseHeaders denote response encoding failures and remain server
+ * errors. Other defects retain their original handling.
  *
  * @see https://effect.website/docs/v4/api/effect/http/HttpRouter
- * @see https://github.com/Effect-TS/effect/blob/effect%404.0.1/packages/effect/src/http-api/HttpApiBuilder.ts#L865-L910
+ * @see https://github.com/Effect-TS/effect/blob/effect%404.1.2/packages/effect/src/http-api/HttpApiBuilder.ts#L1050-L1057
  */
 export const ValidationResponses = HttpRouter.middleware(
   (httpEffect) => httpEffect.pipe(Effect.catchDefect(renderValidationFailure)),

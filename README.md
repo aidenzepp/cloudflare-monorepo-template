@@ -25,7 +25,7 @@ Effect-aware `Test.make({ dev: true })` harness. An isolated test stack,
 `test-local` stage, and local state keep them separate from application dev
 resources; cleanup destroys the local test stack after the suite.
 No Cloudflare account or cloud deployment is required. The Worker compatibility
-date matches the newest date supported by the pinned local workerd runtime.
+date matches the newest date supported by the pinned local workerd runtime (1.20261026.1, through 2026-10-26).
 
 The tests cover health, unsupported requests, OpenAPI, Scalar, discovery, validation, and built
 frontend asset routing. `bun test apps infra` also checks stage selection and preview

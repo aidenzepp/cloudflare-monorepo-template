@@ -47,8 +47,8 @@ export default Cloudflare.Worker(
   "Api",
   {
     assets: { directory: "./dist", runWorkerFirst: ["/api/*", DocumentationPaths.llms] },
-    // The pinned local workerd binary supports compatibility dates through 2026-09-25.
-    compatibility: { date: "2026-09-25" },
+    // The workerd 1.20261026.1 runtime shipped with Alchemy 2.0.0-beta.85 supports compatibility dates through 2026-10-26.
+    compatibility: { date: "2026-10-26" },
     main: import.meta.url,
   },
   Effect.sync(() => ({
