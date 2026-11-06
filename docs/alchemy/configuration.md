@@ -80,7 +80,6 @@ upgrading Alchemy.
 
 ## Alchemy state store
 
-Alchemy 2.0.0-beta.85 upgrades the state store to version 8, and the upgrade is
-one-way. Every machine and CI job that shares a store must move to beta.85 or
-later together. This template has no deployed store yet, so there is nothing to
-migrate; keep the note in mind before deploying with an older Alchemy.
+If you already have a deployed state store from an earlier Alchemy beta,
+2.0.0-beta.85 upgrades it to version 8, and the upgrade is one-way. Upgrade
+every machine and CI job that shares the store together.

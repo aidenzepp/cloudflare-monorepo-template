@@ -17,7 +17,7 @@ Choose a unique stage for each concurrent run, such as `test-<run-id>-<attempt>`
 
 The pinned Alchemy harness reads `ALCHEMY_TEST_STAGE`, not `ALCHEMY_STAGE`. The parsed stage is explicitly passed to the harness for both deploy and destroy. Setup waits for HTTP readiness before assertions run. An unconditional `afterAll` destroys the stack in both local runs and CI, including after assertion or setup failures. Cleanup errors fail the test run rather than being ignored.
 
-This follows [Alchemy Part 3](https://alchemy.run/cloudflare/tutorial/part-3/), with deliberate differences: a dedicated test stack, required validated stage, and teardown locally as well as in CI. Stage and hook behavior were checked against the installed `@alchemy.run/test` 2.0.0-beta.85 sources, `node_modules/@alchemy.run/test/src/Core.ts` and `Bun.ts`.
+This follows [Alchemy Part 3](https://alchemy.run/cloudflare/tutorial/part-3/), with deliberate differences: a dedicated test stack, required validated stage, and teardown locally as well as in CI. Stage and hook behavior were checked against the `@alchemy.run/test` 2.0.0-beta.85 sources, [`Core.ts`](https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.85/packages/alchemy-test/src/Core.ts) and [`Bun.ts`](https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.85/packages/alchemy-test/src/Bun.ts).
 
 ## CI gate
 
