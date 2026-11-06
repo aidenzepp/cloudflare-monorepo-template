@@ -60,7 +60,7 @@ bun run build
 bun test apps infra
 ```
 
-These checks do not deploy cloud resources. `check` runs formatting, lint, and TypeScript; `build` builds frontend assets; local tests start the actual Worker in workerd with isolated local state and automatic cleanup. Build before Worker tests so assets are current. Focused boundary tests cover validation and configuration without deploying infrastructure.
+These checks do not deploy cloud resources. `bun run check` is the single static check: `vp check --deny-warnings` runs formatting, lint, and type checks, with warnings as errors. Use `bun run fix` to apply formatting and lint fixes. The `pre-push` hook (`.vite-hooks/pre-push`, installed by `prepare`) runs `check`, `build`, then `bun run test` before a push; `bun run test` excludes the cloud integration suite. `build` builds frontend assets; local tests start the actual Worker in workerd with isolated local state and automatic cleanup. Build before Worker tests so assets are current. Focused boundary tests cover validation and configuration without deploying infrastructure.
 
 Use `bun run dev:web` for frontend-only development. `bun run dev` uses the application stack and Cloudflare-hosted Alchemy state; account setup and initial state bootstrap may be required. It is a separate operation from the account-free test stack. Follow the [Cloudflare guide](alchemy/cloudflare/README.md) before account or infrastructure operations.
 

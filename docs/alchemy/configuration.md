@@ -41,7 +41,7 @@ The explicit primary wins for duplicate paths. Missing paths fall back; source e
 
 When installing providers through layers, `ConfigProvider.layer` replaces the active provider. `ConfigProvider.layerAdd` composes with it: the existing provider wins by default; `{ asPrimary: true }` gives the added provider priority. Explicit `orElse` is often clearer when choosing precedence.
 
-These APIs were checked against Effect 4.0.1's installed `Config.ts` and `ConfigProvider.ts`. Verify their signatures when upgrading. For Alchemy's Worker-specific configuration binding, consult [Secrets & env](https://alchemy.run/cloudflare/security/secrets-env/); process configuration and Worker runtime configuration have different owners.
+These APIs were checked against Effect 4.1.2's installed `Config.ts` and `ConfigProvider.ts`. Verify their signatures when upgrading. For Alchemy's Worker-specific configuration binding, consult [Secrets & env](https://alchemy.run/cloudflare/security/secrets-env/); process configuration and Worker runtime configuration have different owners.
 
 ## Shared project identity
 
@@ -70,10 +70,17 @@ TypeScript source imports use these aliases, including sibling imports. Oxlint's
 Node-loaded `.mjs` lint plugins keep relative imports because Node does not resolve
 TypeScript path mappings.
 
-Use `bun run alchemy` from the repository root for Alchemy commands. The pinned
-Alchemy 2.0.0-beta.81 launcher starts Bun with its own tsconfig override, which
-cannot resolve this repository's aliases. The package script runs the same CLI
-entrypoint with the project tsconfig explicitly. Local scripts and CI use that
-command; recheck the adaptation when upgrading Alchemy.
+Use `bun run alchemy` from the repository root for Alchemy commands. The package
+script runs the CLI entrypoint (`node_modules/alchemy/bin/alchemy.js`) under Bun
+with the project tsconfig passed explicitly, so this repository's aliases resolve.
+Local scripts and CI use that command. The installed Alchemy 2.0.0-beta.85
+launcher (`node_modules/alchemy/bin/cli.js`) hands off to Bun without its own
+tsconfig override, so recheck whether the explicit flag is still needed when
+upgrading Alchemy.
 
-See the [pinned launcher source](https://github.com/alchemy-run/alchemy/blob/v2.0.0-beta.81/alchemy/bin/cli.js).
+## Alchemy state store
+
+Alchemy 2.0.0-beta.85 upgrades the state store to version 8, and the upgrade is
+one-way. Every machine and CI job that shares a store must move to beta.85 or
+later together. This template has no deployed store yet, so there is nothing to
+migrate; keep the note in mind before deploying with an older Alchemy.
