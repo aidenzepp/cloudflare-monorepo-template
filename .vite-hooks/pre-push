@@ -1,0 +1,6 @@
+# Block the push unless it would pass CI: lint and types with warnings as errors,
+# then the production build (local Worker tests need built assets), then tests.
+# Use `bun run test`, never bare `bun test`, which would load the integration suite.
+vp check --deny-warnings
+bun run build
+bun run test

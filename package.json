@@ -16,6 +16,7 @@
     "infra:deploy": "bun run build && bun run alchemy deploy --stage dev",
     "dev:web": "vp dev",
     "api:export": "bun apps/api/scripts/export-openapi.ts",
+    "prepare": "vp config --no-agent",
     "alchemy": "bun --tsconfig-override ./tsconfig.json ./node_modules/alchemy/bin/alchemy.js"
   },
   "dependencies": {
