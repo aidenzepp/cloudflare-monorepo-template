@@ -1,6 +1,7 @@
 import { defineConfig } from "vite-plus";
 import core from "ultracite/oxlint/core";
 import antiSlop from "ultracite/oxlint/anti-slop";
+import drizzle from "ultracite/oxlint/drizzle";
 
 /**
  * Matches module declarations and calls without spacing local call groups.
@@ -24,7 +25,7 @@ export default defineConfig({
     jsdoc: { commentLineStrategy: "multiline", lineWrappingStyle: "balance" },
   },
   lint: {
-    extends: [core, antiSlop],
+    extends: [core, antiSlop, drizzle],
     ignorePatterns: [".agents/**", ".worktrees/**", "dist/**", "work/**"],
     jsPlugins: ["./tools/lint-plugin.mjs", "@stylistic/eslint-plugin"],
     // Run type-aware rules and the TypeScript check inside `vp check`.
